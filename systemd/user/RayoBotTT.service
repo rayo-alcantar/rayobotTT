@@ -1,0 +1,12 @@
+[Unit]
+Description=RayoBotTT
+Requires=pulseaudio.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/RayoBotTT
+ExecStart=/opt/RayoBotTT/RayoBotTT.sh -c /opt/RayoBotTT/config.json
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

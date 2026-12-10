@@ -1,0 +1,634 @@
+# Vietnamese (Vietnam) translations for TTMediaBot.
+# Copyright (C) 2026 TTMediaBot-team
+# This file is distributed under the same license as the TTMediaBot project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: TTMediaBot VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-09-11 03:29+0000\n"
+"PO-Revision-Date: 2025-02-13 13:38+0700\n"
+"Last-Translator: \n"
+"Language: vi_VN\n"
+"Language-Team: \n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: /home/ttbot/bot/app_vars.py:12
+msgid ""
+"A media streaming bot for TeamTalk.\n"
+"Authors: Amir Gumerov, Vladislav Kopylov, Beqa Gozalishvili, Kirill "
+"Belousov.\n"
+"Home page: https://github.com/gumerov-amir/TTMediaBotLicense: Mit License"
+msgstr ""
+"một bot phát nhạc cho TeamTalk.\n"
+"tác giả và đồng tác giả: Amir Gumerov, Vladislav Kopylov, Beqa "
+"Gozalishvili, Kirill Belousov.\n"
+"trang trính thức: https://github.com/gumerov-amir/TTMediaBotLicense: Mit "
+"License"
+
+#: /home/ttbot/bot/TeamTalk/__init__.py:269
+msgid "Send \"h\" for help"
+msgstr "Gửi h để xem trợ giúp"
+
+#: /home/ttbot/bot/commands/__init__.py:111
+msgid "Unknown command. Send \"h\" for help."
+msgstr "Lệnh không hợp lệ, gửi h để xem trợ giúp."
+
+#: /home/ttbot/bot/commands/__init__.py:117
+#: /home/ttbot/bot/modules/uploader.py:48
+#, python-brace-format
+msgid "Error: {}"
+msgstr "Lỗi: {}"
+
+#: /home/ttbot/bot/commands/__init__.py:129
+msgid "You are banned"
+msgstr "bạn đã bị cấm"
+
+#: /home/ttbot/bot/commands/__init__.py:133
+msgid "You are not in bot's channel"
+msgstr "Bạn đang không ở trong kênh của bot"
+
+#: /home/ttbot/bot/commands/__init__.py:137
+msgid "Bot is locked"
+msgstr "Bot đã bị khóa"
+
+#: /home/ttbot/bot/commands/__init__.py:141
+msgid "This command is blocked"
+msgstr "lệnh này đã bị khóa"
+
+#: /home/ttbot/bot/commands/__init__.py:165
+msgid "Unknown command"
+msgstr "lệnh không chính sác"
+
+#: /home/ttbot/bot/commands/admin_commands.py:19
+msgid ""
+"+/-COMMAND Blocks or unblocks commands. +COMMAND adds command to the "
+"blocklist. -COMMAND removes from it. Without a command shows the "
+"blocklist"
+msgstr ""
+"+(dấu cộng), thêm lệnh vào danh sách lệnh bị khóa. -(dấu trừ), xóa lệnh "
+"khỏi danh sách lệnh bị khóa, nếu không có tham số thêm lệnh hoặc xóa "
+"lệnh, sẽ hiện danh sách các lệnh trong danh sách khóa"
+
+#: /home/ttbot/bot/commands/admin_commands.py:30
+#: /home/ttbot/bot/commands/admin_commands.py:309
+#: /home/ttbot/bot/commands/admin_commands.py:339
+#: /home/ttbot/bot/commands/user_commands.py:470
+#: /home/ttbot/bot/commands/user_commands.py:482
+#: /home/ttbot/bot/commands/user_commands.py:486
+#: /home/ttbot/bot/commands/user_commands.py:525
+#: /home/ttbot/bot/commands/user_commands.py:538
+msgid "The list is empty"
+msgstr "Danh sách đang chống"
+
+#: /home/ttbot/bot/commands/admin_commands.py:35
+#: /home/ttbot/bot/commands/admin_commands.py:291
+#: /home/ttbot/bot/commands/admin_commands.py:323
+#: /home/ttbot/bot/commands/user_commands.py:419
+msgid "Added"
+msgstr "đã thêm"
+
+#: /home/ttbot/bot/commands/admin_commands.py:37
+msgid "This command is already added"
+msgstr "lệnh này đã được thêm vào từ lâu rồi"
+
+#: /home/ttbot/bot/commands/admin_commands.py:43
+#: /home/ttbot/bot/commands/admin_commands.py:297
+#: /home/ttbot/bot/commands/admin_commands.py:329
+#: /home/ttbot/bot/commands/user_commands.py:445
+msgid "Deleted"
+msgstr "đã xóa"
+
+#: /home/ttbot/bot/commands/admin_commands.py:45
+msgid "This command is not blocked"
+msgstr "Lệnh này đâu có khóa đâu?"
+
+#: /home/ttbot/bot/commands/admin_commands.py:54
+msgid "GENDER Changes bot's gender. n neutral, m male, f female"
+msgstr "GENDER Thay đổi giới tính của bot. N trung trung, M nam, f nữ"
+
+#: /home/ttbot/bot/commands/admin_commands.py:68
+msgid "LANGUAGE Changes bot's language"
+msgstr "LANGUAGE thay đổi ngôn ngữ của bot"
+
+#: /home/ttbot/bot/commands/admin_commands.py:77
+msgid "The language has been changed"
+msgstr "đã đổi ngôn ngữ thành công"
+
+#: /home/ttbot/bot/commands/admin_commands.py:79
+msgid "Incorrect language"
+msgstr "Ngôn ngữ không hợp lệ "
+
+#: /home/ttbot/bot/commands/admin_commands.py:82
+#, python-brace-format
+msgid ""
+"Current language: {current_language}. Available languages: "
+"{available_languages}"
+msgstr ""
+"ngôn ngữ hiện tại: {current_language}. những ngôn ngữ có sẵn: "
+"{available_languages}"
+
+#: /home/ttbot/bot/commands/admin_commands.py:92
+msgid "NICKNAME Changes bot's nickname"
+msgstr "biệt danh, thay đổi biệt danh của bot"
+
+#: /home/ttbot/bot/commands/admin_commands.py:103
+msgid ""
+"r/f Clears bot's cache. r clears recents, f clears favorites, without an "
+"option clears the entire cache"
+msgstr ""
+"r/f xóa cache của bot. r xóa gần đây, f xóa các mục yêu thích, nếu không "
+"có tham số thì xóa tất cả cache"
+
+#: /home/ttbot/bot/commands/admin_commands.py:111
+msgid "Cache cleared"
+msgstr "cache đã bị xóa"
+
+#: /home/ttbot/bot/commands/admin_commands.py:115
+msgid "Recents cleared"
+msgstr "đã xóa gần đây"
+
+#: /home/ttbot/bot/commands/admin_commands.py:119
+msgid "Favorites cleared"
+msgstr "đã xóa các mục yêu thích"
+
+#: /home/ttbot/bot/commands/admin_commands.py:126
+msgid ""
+"Join channel. first argument is channel name or id, second argument is "
+"password, split argument \" | \", if password is undefined, don't type "
+"second argument"
+msgstr ""
+"tham gia kênh. tham số đầu tiên là tên hoặc id của kênh, tham số thứ hai "
+"là mật khẩu, tham số được chia bằng \" | \", nếu không có mật khẩu, đừng "
+"nhập tham số thứ hai"
+
+#: /home/ttbot/bot/commands/admin_commands.py:145
+msgid "This channel does not exist"
+msgstr "kênh không tồn tại"
+
+#: /home/ttbot/bot/commands/admin_commands.py:148
+msgid "Timed out while joining channel"
+msgstr ""
+
+#: /home/ttbot/bot/commands/admin_commands.py:151
+#, python-brace-format
+msgid "Error joining channel: {error}"
+msgstr "lỗi khi tham gia kênh: {error}"
+
+#: /home/ttbot/bot/commands/admin_commands.py:195
+msgid "Enables or disables voice transmission"
+msgstr "bật hoặc tắt truyền âm thanh"
+
+#: /home/ttbot/bot/commands/admin_commands.py:202
+#: /home/ttbot/bot/commands/admin_commands.py:204
+msgid "Voice transmission enabled"
+msgstr "đã bật truyền âm thanh"
+
+#: /home/ttbot/bot/commands/admin_commands.py:209
+msgid "Voice transmission disabled"
+msgstr "đã tắt truyền âm thanh"
+
+#: /home/ttbot/bot/commands/admin_commands.py:215
+msgid "Locks or unlocks the bot"
+msgstr "khóa hoặc mở khóa bot"
+
+#: /home/ttbot/bot/commands/admin_commands.py:220
+msgid "Locked"
+msgstr "khóa"
+
+#: /home/ttbot/bot/commands/admin_commands.py:222
+msgid "Unlocked"
+msgstr "mở khóa"
+
+#: /home/ttbot/bot/commands/admin_commands.py:229
+msgid "STATUS Changes bot's status"
+msgstr "trạng thái thay đổi trạng thái của bot"
+
+#: /home/ttbot/bot/commands/admin_commands.py:239
+msgid "Enables or disables event handling"
+msgstr "bật hoặc tắt sử lí sự kiện"
+
+#: /home/ttbot/bot/commands/admin_commands.py:246
+msgid "Event handling is enabled"
+msgstr "đã bật sử lí sự kiện"
+
+#: /home/ttbot/bot/commands/admin_commands.py:248
+msgid "Event handling is disabled"
+msgstr "đã tắt sử lí sự kiện"
+
+#: /home/ttbot/bot/commands/admin_commands.py:256
+msgid "Enables or disables sending of channel messages"
+msgstr "bật hoặc tắt gửi tin nhắn lên kênh"
+
+#: /home/ttbot/bot/commands/admin_commands.py:264
+msgid "Channel messages enabled"
+msgstr "đã bật gửi tin nhắn lên kênh"
+
+#: /home/ttbot/bot/commands/admin_commands.py:266
+msgid "Channel messages disabled"
+msgstr "đã tắt gửi tin nhắn lên kênh"
+
+#: /home/ttbot/bot/commands/admin_commands.py:273
+msgid "Saves bot's configuration"
+msgstr "lưu cấu hình bot"
+
+#: /home/ttbot/bot/commands/admin_commands.py:277
+msgid "Configuration saved"
+msgstr "đã lưu cấu hình"
+
+#: /home/ttbot/bot/commands/admin_commands.py:284
+msgid ""
+"+/-USERNAME Manages a list of administrators. +USERNAME adds a user. "
+"-USERNAME removes it. Without an option shows the list"
+msgstr ""
+"+(dấu cộng) hoặc -(dấu trừ)tên người dùng quản lí danh sách sách các "
+"admin. +tên người dùng thêm người dùng. -(dấu trừ)tên người dùng loại bỏ "
+"khỏi danh sách. Nếu không có tham số, hiển thị danh sách admin"
+
+#: /home/ttbot/bot/commands/admin_commands.py:300
+msgid "This user is not in the admin list"
+msgstr "người dùng này không tồn tại trong danh sách admin"
+
+#: /home/ttbot/bot/commands/admin_commands.py:316
+msgid ""
+"+/-USERNAME Manages a list of banned users. +USERNAME adds a user. "
+"-USERNAME removes it. Without an option shows the list"
+msgstr ""
+"+(dấu cộng)hoặc -(dấu trừ)tên người dùng quản lí danh sách các người dùng"
+" bị cấm. +(cộng)tên người dùng thêm người dùng. -(dấu trừ)tên người dùng "
+"bỏ cấm người dùng đó. Nếu không có tham số, hiện danh sách người dùng bị "
+"cấm"
+
+#: /home/ttbot/bot/commands/admin_commands.py:331
+msgid "This user is not banned"
+msgstr "ủa a lô, người dùng này có bị cấm đâu?"
+
+#: /home/ttbot/bot/commands/admin_commands.py:345
+msgid "Quits the bot"
+msgstr "Thoát bot"
+
+#: /home/ttbot/bot/commands/admin_commands.py:354
+msgid "Restarts the bot"
+msgstr "khởi động lại bot"
+
+#: /home/ttbot/bot/commands/admin_commands.py:369
+msgid "Returns current channel's ID"
+msgstr "trả về ID của kênh hiện tại"
+
+#: /home/ttbot/bot/commands/command.py:28
+msgid "help text not found"
+msgstr "ôi không, văn bản trợ giúp không tồnn tại"
+
+#: /home/ttbot/bot/commands/user_commands.py:16
+msgid "Shows command help"
+msgstr "hiện trợ giúp các lệnh"
+
+#: /home/ttbot/bot/commands/user_commands.py:25
+msgid "Shows information about the bot"
+msgstr "hiển thị các thông tin về bot"
+
+#: /home/ttbot/bot/commands/user_commands.py:35
+msgid ""
+"QUERY Plays tracks found for the query. If no query is given, plays or "
+"pauses current track"
+msgstr ""
+"Truy vấn, phát kết quả tìm thấy  cho truy vấn. Nếu bạn không nhập truy "
+"vấn, phát hoặc tạm dừng bản nhạc đang phát"
+
+#: /home/ttbot/bot/commands/user_commands.py:42
+msgid "Searching..."
+msgstr "Đang tìm"
+
+#: /home/ttbot/bot/commands/user_commands.py:51
+#, python-brace-format
+msgid "{nickname} requested {request}"
+msgstr "{nickname} đã yêu cầu phát {request}"
+
+#: /home/ttbot/bot/commands/user_commands.py:56
+#: /home/ttbot/bot/commands/user_commands.py:189
+#: /home/ttbot/bot/commands/user_commands.py:206
+#, python-brace-format
+msgid "Playing {}"
+msgstr "đang phát: {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:60
+msgid "Nothing is found for your query"
+msgstr "không tìm thấy kết quả tro truy vấn của bạn"
+
+#: /home/ttbot/bot/commands/user_commands.py:63
+msgid "The selected service is currently unavailable"
+msgstr "dịch vụ bạn trọn hiện đang không có sẵn"
+
+#: /home/ttbot/bot/commands/user_commands.py:75
+msgid "URL Plays a stream from a given URL"
+msgstr "liên kết phát nội dung từ một liên kết "
+
+#: /home/ttbot/bot/commands/user_commands.py:85
+#, python-brace-format
+msgid "{nickname} requested playing from a URL"
+msgstr "{nickname} đã yêu cầu phát từ liên kết"
+
+#: /home/ttbot/bot/commands/user_commands.py:94
+msgid "Incorrect protocol"
+msgstr "giao thức không hợp lệ"
+
+#: /home/ttbot/bot/commands/user_commands.py:96
+#: /home/ttbot/bot/commands/user_commands.py:484
+#: /home/ttbot/bot/commands/user_commands.py:527
+msgid "Cannot process stream URL"
+msgstr "không thể sử lí liên kết"
+
+#: /home/ttbot/bot/commands/user_commands.py:98
+msgid "The path cannot be found"
+msgstr "không tìm thấy đường dẫn"
+
+#: /home/ttbot/bot/commands/user_commands.py:106
+msgid "Stops playback"
+msgstr "dừng phát"
+
+#: /home/ttbot/bot/commands/user_commands.py:113
+#, python-brace-format
+msgid "{nickname} stopped playback"
+msgstr "{nickname} đã dừng phát"
+
+#: /home/ttbot/bot/commands/user_commands.py:119
+#: /home/ttbot/bot/commands/user_commands.py:152
+#: /home/ttbot/bot/commands/user_commands.py:171
+#: /home/ttbot/bot/commands/user_commands.py:195
+#: /home/ttbot/bot/commands/user_commands.py:212
+#: /home/ttbot/bot/commands/user_commands.py:359
+#: /home/ttbot/bot/commands/user_commands.py:368
+#: /home/ttbot/bot/commands/user_commands.py:421
+#: /home/ttbot/bot/commands/user_commands.py:453
+#: /home/ttbot/bot/commands/user_commands.py:503
+#: /home/ttbot/bot/commands/user_commands.py:567
+msgid "Nothing is playing"
+msgstr "bot đang không phát gì cả"
+
+#: /home/ttbot/bot/commands/user_commands.py:126
+#, python-brace-format
+msgid ""
+"VOLUME Sets the volume to a value between 0 and {max_volume}. If no "
+"volume is specified, the current volume level is displayed"
+msgstr ""
+"âm lượng đặt âm lượng thành giá trị từ 0 đến {max_volume}. nếu không nhập"
+" số âm lượng, sẽ hiệ số âm lượng hiện tại"
+
+#: /home/ttbot/bot/commands/user_commands.py:147
+#, python-brace-format
+msgid "STEP Seeks current track backward. the default step is {seek_step} seconds"
+msgstr "tua lại bản nhạc đang phát, mặc định là {seek_step} giây"
+
+#: /home/ttbot/bot/commands/user_commands.py:166
+#, python-brace-format
+msgid "STEP Seeks current track forward. the default step is {seek_step} seconds"
+msgstr "tua đi bản nhạc đang phát, mặc định là {seek_step} giây"
+
+#: /home/ttbot/bot/commands/user_commands.py:184
+msgid "Plays next track"
+msgstr "Phát bản nhạc tiếp theo"
+
+#: /home/ttbot/bot/commands/user_commands.py:193
+msgid "No next track"
+msgstr "không còn bản nhạc nào nữa"
+
+#: /home/ttbot/bot/commands/user_commands.py:201
+msgid "Plays previous track"
+msgstr "phát bản nhạc trước đó"
+
+#: /home/ttbot/bot/commands/user_commands.py:210
+msgid "No previous track"
+msgstr "không có bản nhạc trước"
+
+#: /home/ttbot/bot/commands/user_commands.py:219
+msgid ""
+"MODE Sets the playback mode. If no mode is specified, the current mode "
+"and a list of modes are displayed"
+msgstr ""
+"trế độ đặt trế độ phát. Nếu không nhập trế độ phát, thì sẽ hiện trế độ "
+"hiệ tại và danh sách những trế độ đang có"
+
+#: /home/ttbot/bot/commands/user_commands.py:224
+msgid "Single Track"
+msgstr "một bản nhạc"
+
+#: /home/ttbot/bot/commands/user_commands.py:225
+msgid "Repeat Track"
+msgstr "Lập lại nhạc"
+
+#: /home/ttbot/bot/commands/user_commands.py:226
+msgid "Track list"
+msgstr "danh sách các bản nhạc"
+
+#: /home/ttbot/bot/commands/user_commands.py:227
+msgid "Repeat track list"
+msgstr "lập lại danh sách bản nhạc"
+
+#: /home/ttbot/bot/commands/user_commands.py:228
+msgid "Random"
+msgstr "ngẫu nhiên"
+
+#: /home/ttbot/bot/commands/user_commands.py:231
+#, python-brace-format
+msgid ""
+"Current mode: {current_mode}\n"
+"{modes}"
+msgstr ""
+"trế độ hiện tại: {current_mode}\n"
+"{modes}"
+
+#: /home/ttbot/bot/commands/user_commands.py:249
+#, python-brace-format
+msgid "Current mode: {mode}"
+msgstr "Trế độ hiện tại: {mode}"
+
+#: /home/ttbot/bot/commands/user_commands.py:262
+msgid ""
+"SERVICE Selects the service to play from, sv SERVICE h returns additional"
+" help. If no service is specified, the current service and a list of "
+"available services are displayed"
+msgstr ""
+"dịch vụ chọn dịch vụ để phát, sv dịch vụ h trả về trợ giúp bổ xung. nếu "
+"không trọn dịch vụ, thì sẽ hiện dịch vụ hiện tại và danh sách các dịch vụ"
+" có sẵn"
+
+#: /home/ttbot/bot/commands/user_commands.py:270
+#, python-brace-format
+msgid ""
+"Unknown service.\n"
+"{}"
+msgstr "dịch vụ không sác định"
+
+#: /home/ttbot/bot/commands/user_commands.py:279
+#, python-brace-format
+msgid ""
+"Current service: {}\n"
+"Warning: {}"
+msgstr ""
+"dịch vụ hiện tại: {}\n"
+"cảnh báo: {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:281
+#, python-brace-format
+msgid "Current service: {}"
+msgstr "dịch vụ hiện tại: {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:287
+#, python-brace-format
+msgid ""
+"Error: {error}\n"
+"{service} is disabled"
+msgstr ""
+"lỗi: {error}\n"
+"{service} đã bị tắt"
+
+#: /home/ttbot/bot/commands/user_commands.py:294
+#, python-brace-format
+msgid "{service} is disabled"
+msgstr "{service} đã bị tắt"
+
+#: /home/ttbot/bot/commands/user_commands.py:301
+msgid "This service has no additional help"
+msgstr "dịch vụ này không có trợ giúp bổ sung"
+
+#: /home/ttbot/bot/commands/user_commands.py:320
+#, python-brace-format
+msgid "{} (Warning: {})"
+msgstr "{} (cảnh báo: {})"
+
+#: /home/ttbot/bot/commands/user_commands.py:327
+#, python-brace-format
+msgid ""
+"Current service: {current_service}\n"
+"Available:\n"
+"{available_services}\n"
+"send sv SERVICE h for additional help"
+msgstr ""
+"dịch vụ hiện tại: {current_service}\n"
+"có sẵn:\n"
+"{available_services}\n"
+"gửi sv dịch vụ h để xem trợ giúp bổ xung"
+
+#: /home/ttbot/bot/commands/user_commands.py:339
+msgid "NUMBER Selects track by number from the list of current results"
+msgstr "số trọn nhạc bằng số trong danh sách các kết quả hiện tại"
+
+#: /home/ttbot/bot/commands/user_commands.py:351
+msgid "Incorrect number"
+msgstr "số không đúng"
+
+#: /home/ttbot/bot/commands/user_commands.py:353
+#: /home/ttbot/bot/commands/user_commands.py:364
+#, python-brace-format
+msgid "Playing {} {}"
+msgstr "đang phát {} {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:357
+#: /home/ttbot/bot/commands/user_commands.py:447
+#: /home/ttbot/bot/commands/user_commands.py:480
+#: /home/ttbot/bot/commands/user_commands.py:523
+msgid "Out of list"
+msgstr "ngoài danh sách"
+
+#: /home/ttbot/bot/commands/user_commands.py:375
+msgid ""
+"SPEED Sets playback speed from 0.25 to 4. If no speed is given, shows "
+"current speed"
+msgstr ""
+"tốc độ đặt tốc độ phát từ 0.25 tới 4. nếu không nhập tốc độ, hiện tốc độ "
+"phát hiện tại"
+
+#: /home/ttbot/bot/commands/user_commands.py:380
+#, python-brace-format
+msgid "Current rate: {}"
+msgstr "tốc độ hiện tại: {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:394
+msgid ""
+"+/-NUMBER Manages favorite tracks. + adds the current track to favorites."
+" - removes a track requested from favorites. If a number is specified "
+"after +/-, adds/removes a track with that number"
+msgstr ""
+"= hoặc -(dấu trừ) rồi nhập số, quản lí những bản nhạc yêu thích. + thêm "
+"bản nhạc hiện tại vào danh sách yêu thích. -(dấu trừ) xóa bản nhạc được "
+"yêu cầu khỏi danh sách yêu thích. Nếu một số được chỉ định sau +hoặc "
+"-(dấu trừ), thêm hoặc xóa bản nhạc với số đó"
+
+#: /home/ttbot/bot/commands/user_commands.py:400
+msgid "This command is not available for guest users"
+msgstr "lệnh không có sẵn cho người dùng guest"
+
+#: /home/ttbot/bot/commands/user_commands.py:451
+msgid "This track is not in favorites"
+msgstr "bản nhạc này không nằm trong danh sách yêu thích"
+
+#: /home/ttbot/bot/commands/user_commands.py:492
+msgid "Gets a direct link to the current track"
+msgstr "lấy liên kết từ bản nhạc hiện tại"
+
+#: /home/ttbot/bot/commands/user_commands.py:501
+msgid "URL is not available"
+msgstr "Liên kết không tồn tại"
+
+#: /home/ttbot/bot/commands/user_commands.py:510
+msgid ""
+"NUMBER Plays a track with  the given number from a list of recent tracks."
+" Without a number shows recent tracks"
+msgstr ""
+"số phát bản nhạc với số được cho từ danh sách các bản nhạc gần đây. nếu "
+"không nhập số, hiện các bản nhạc được phát gần đây"
+
+#: /home/ttbot/bot/commands/user_commands.py:546
+msgid "Downloads the current track and uploads it to the channel."
+msgstr "download bản nhạc đang phát và tải lên kênh"
+
+#: /home/ttbot/bot/commands/user_commands.py:555
+msgid "Cannot upload file to channel"
+msgstr "không thể tải tệp lên kênh"
+
+#: /home/ttbot/bot/commands/user_commands.py:563
+msgid "Downloading..."
+msgstr "đang download"
+
+#: /home/ttbot/bot/commands/user_commands.py:565
+msgid "Live streams cannot be downloaded"
+msgstr "không thể download live streams"
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:37
+#, python-brace-format
+msgid "Playing: {track_name}"
+msgstr "đang phát: {track_name}"
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:43
+#, python-brace-format
+msgid "Playing: {stream_url}"
+msgstr "đang phát: {stream_url}"
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:54
+#, python-brace-format
+msgid "Paused: {track_name}"
+msgstr "tạm dừng: {track_name}"
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:60
+#, python-brace-format
+msgid "Paused: {stream_url}"
+msgstr "tạm dừng: {stream_url}"
+
+#: /home/ttbot/bot/modules/uploader.py:60
+msgid "Error: upload timed out"
+msgstr ""
+
+#: /home/ttbot/bot/services/yam.py:43
+msgid "Token is not provided"
+msgstr "Token chưa được cung cấp"
+
+#: /home/ttbot/bot/services/yam.py:47
+msgid "You don't have Yandex Plus"
+msgstr "Bạn không có Yandex Plus"
+

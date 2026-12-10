@@ -1,76 +1,111 @@
-# TTMediaBot
-A media streaming bot for TeamTalk.
+# RayoBotTT
 
-## Installation and usage
-### Requirements
-* To use the bot, you need to install Python 3.7 or later;
-* The bot requires the TeamTalk SDK component to be downloaded using the integrated tool from the command line. In order to download and extract the mentioned component, on Linux, you need to install p7zip or p7zip-full, or if you want to run the bot on Windows, 7Zip must be installed;
-* If you are going to use Linux as your main system for a bot, you will need pulseaudio and libmpv  to route and play audio, but if you re using Windows, PulseAudio is not available, so you will need a virtual audio cable driver, such as VBCable and of course, the mpv player library must also be installed. on Windows this library can be installed using an integrated tool. On Debian-based systems the required package is libmpv1.
+An AI-powered TeamTalk 5 media streaming and server assistant bot built with Google Gemini 4, natural-language control, cookie-less YouTube playback via BgUtils PO Tokens, and Docker Compose.
 
-### Installation
-* Download TTMediaBot;
-* install all python requirements from requirements.txt, using the "pip3 install -r requirements.txt" or just "pip install -r requirements.txt" command, without quotes;;
-* Run ttsdk_downloader.py from the tools folder;
-* If you're using Windows run libmpv_win_downloader.py from the tools folder;
-* Copy or rename config_default.json to config.json;
-* Fill in all required fields in config.json (Config description will be there later);
-* On Linux run TTMediaBot.sh --devices to list all available devices and their numbers;
-* On Windows run TTMediaBot.py --devices to list all available devices with their numbers;
-* Edit config.json (change device numbers appropriately for your purposes);
+Based on [TTMediaBot](https://github.com/gumerov-amir/TTMediaBot) (MIT License), modernized and extended as a standalone product.
 
-### Usage
-* On Linux run ./TTMediaBot.sh;
-* On Windows run python TTMediaBot.py directly.
+## Key Features
 
-### Running in Docker
-You can also run the bot in a Docker container.
-First of all, You should build an image from the provided Dockerfile:
-```sh
-docker build -t ttmediabot .
+- **Gemini 4 Agentic Assistant (`gemini-4-hydrogen` default)**:
+  - Talk naturally in private TeamTalk messages (`"play the song that goes..."`, `"who is online?"`, `"turn volume down to 30"`) or use explicit `g <question>` (`g reset` clears per-user conversation memory).
+  - Combines **Google Search grounding** with real **Function Calling** (`include_server_side_tool_invocations`), so users can describe a song by lyrics or clues, have the bot look it up online, and start playing it immediately.
+  - All classic single-letter TeamTalk commands (`p`, `s`, `v`, `n`, `b`, `h`, `f`, `r`, `m`, etc.) remain intact.
+- **Role-Based Server & Admin Powers**:
+  - **Standard users**: play/search YouTube, play direct stream URLs, control playback/volume/speed/mode, view recents/favorites, and list channels and connected users.
+  - **Admins only**: move users (or move the bot itself into any channel—even password-protected channels—using admin `doMoveUser`), kick users, send channel/user/server-wide broadcasts, toggle automatic role- and gender-aware welcome greetings (`ai_settings.json`), inspect recent bot logs, check host system metrics, and run Python 3 in an isolated subprocess (`python3 -I` with `.env` secrets stripped).
+- **Cookie-less YouTube Playback (`bgutil-ytdlp-pot-provider`)**:
+  - Bundled `docker-compose.yml` runs `brainicism/bgutil-ytdlp-pot-provider:2.0.2-deno` alongside RayoBotTT and wires `RAYOBOT_YTDLP_POT_PROVIDER_URL` into `bot/services/yt.py` (`player_client=["mweb"]` when no cookie file is configured), avoiding manual browser cookie exports for public videos.
+  - Optional `cookiefile_path` remains supported for age-restricted or private content.
+- **Modern Runtime & TLS Support**:
+  - Supports encrypted TeamTalk 5 servers (`"encrypted": true` in `config.json`), non-blocking `ThreadPoolExecutor` command workers, SQLite cache storage, and automated test coverage (`pytest`).
+
+## Quick Start (Docker Compose — Recommended)
+
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/rayo-alcantar/rayobotTT.git
+   cd rayobotTT
+   ```
+
+2. **Prepare the `data/` directory**:
+   ```bash
+   mkdir -p data
+   cp config_default.json data/config.json
+   cp .env.example data/.env
+   ```
+   - Edit `data/config.json` with your TeamTalk server details (`hostname`, `tcp_port`, `udp_port`, `encrypted`, `nickname`, `username`, `password`, `users.admins`).
+   - Edit `data/.env` and set `GEMINI_API_KEY` (plus optional `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL`, `BOT_NAME`, `BOT_SERVER_NAME`, `BOT_PERSONA`).
+
+3. **Launch RayoBotTT + PO Token Provider**:
+   ```bash
+   docker compose up -d --build
+   ```
+
+4. **Check logs**:
+   ```bash
+   docker compose logs -f rayobot
+   ```
+
+## Manual Installation (Linux / Windows)
+
+1. Install Python 3.12+, `libmpv2` (or `libmpv` DLL on Windows via `tools/libmpv_win_downloader.py`), `ffmpeg`, `gettext`, and `deno` (for `yt-dlp` JS challenge solving).
+2. Install Python dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Download TeamTalk SDK binaries and compile localization files:
+   ```bash
+   python tools/ttsdk_downloader.py
+   python tools/compile_locales.py
+   ```
+4. Create `config.json` and `.env` in the same config directory (`cp config_default.json config.json && cp .env.example .env`), list audio devices if needed, and start the bot:
+   ```bash
+   # Linux
+   ./RayoBotTT.sh --devices
+   ./RayoBotTT.sh -c config.json
+
+   # Windows
+   python RayoBotTT.py --devices
+   python RayoBotTT.py -c config.json
+   ```
+
+## Configuration
+
+### Environment Variables (`data/.env`)
+
+`.env` is reloaded on every AI request so model or search toggles take effect immediately without restarting the bot:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | *(required for AI)* | Google AI Studio / Gemini API key (sent only via `x-goog-api-key` header) |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` | Any Gemini model (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`, etc.) |
+| `GEMINI_THINKING_LEVEL` | `low` | Thinking budget (`low`, `medium`, `high`) |
+| `GEMINI_ENABLE_SEARCH` | `true` | Enable Google Search grounding (`true`/`false`) |
+| `BOT_NAME` | `config.teamtalk.nickname` | Assistant name in system prompt and welcome greetings |
+| `BOT_SERVER_NAME` | `config.teamtalk.hostname` | Server name used in system prompt and welcome greetings |
+| `BOT_PERSONA` | *(empty)* | Optional extra persona instructions appended to the system prompt |
+
+### Classic & Natural-Language Commands
+
+- **Natural language (direct message)**: just message the bot normally (e.g., `"play the Luis Miguel song that says no culpes a la noche"`, `"who is in the server?"`, `"move alice to /Music"`, `"turn off welcome greetings"`, `"check the last 20 log lines"`).
+- **`g <question>` / `g reset`**: explicit Gemini prompt or reset per-user conversation memory.
+- **Classic commands**: `h` (help), `a` (about), `p [query]` (play/pause), `u <url>` (play URL), `s` (stop), `n` / `b` (next/previous), `v [0-100]` (volume), `sp [speed]`, `sb` / `sf` (seek), `m [mode]` (playback mode), `f` (favorites), `r` (recents), `sv` (service), `dl` (upload track).
+
+## Security & Privacy Model
+
+- **Admin isolation**: Server-control, log, system-status, and Python tools are omitted from Gemini tool declarations and rejected with `Permission denied` at execution time for non-admin users.
+- **Isolated Python execution**: `run_python` runs `python3 -I -c ...` in `/tmp` with a sanitized environment (`GEMINI_API_KEY` stripped) and automatic output redaction.
+- **Secrets outside image**: `.env`, `config.json`, `cookies.txt`, and `ai_settings.json` live in the mounted `data/` directory and are excluded from git and Docker images.
+
+## Running Tests
+
+```bash
+pip install pytest -r requirements.txt
+python -m compileall -q bot tests RayoBotTT.py downloader.py mpv.py
+pytest -q
 ```
-Note: The first run could take some time.
 
-Then you can run the Docker container with the following command:
-```sh
-docker run --rm --name ttmb_1 -dv <path/to/data/directory>:/home/ttbot/data ttmediabot
-```
-<path/to/data/directory> here means a directory where config.json file will be stored. It should not contain any other unrelated data.
-The cache and  log files will be stored in the specified directory.
+## Credits & License
 
-## Startup options
-* --devices - Shows the list of all available input and output audio devices;
-* -c PATH - Sets the path to the configuration file.
-
-## Config file options
-* language - Sets the bot's interface language. Warning! to select a language you need an appropriate language folder inside the "locale" folder;
-* sound devices - Here you have to enter audio device numbers. Devices should be connected to each other (like Virtual audio cable or pulseaudio);
-* player - This section sets the configuration for the player such as default volume, maximum volume, etc;
-* teamtalk - here are main options for bot to connect and login to your TeamTalk server;
-* Services - Here you should configure available services for music search and playback;
-* logger - Here you can configure various logging related options.
-
-## Pulse audio or VB cable settings
-### Linux variant
-* Install pulseaudio.
-* type $pulseaudio --start
-* Next command creates null sink and this sink can be monitored by default pulse input device.
-$pacmd load-module module-null-sink
-* then run ./TTMediaBot.sh --devices and check its numbers.
-output should be null audio output, input should be pulse.
-* put this numbers to your config.json.
-
-### windows variant
-* install VB-cable, run "TTMediaBot.py --devices" and check numbers of VB-cable devices
-* put this numbers to your config.json.
-
-## Some notes about the Windows variant
-* When listing input and output devices in the Windows variant of TTMediaBot, please note, that the input device will be doubled, i.e., if the output device is line 1 with number 3, the input device for line 1 will be listed twice, at number 5 and, for example, at number 7.
-* The correct number will be the last one as input, that is, if we selected the output as line 1 with the number 3, the input device would be line 1 with number 7 of the two options, number 5 and number 7.
-* The same method applies to all numbers and all Input / Outputs.
-
-# support us
-* yoomoney: https://yoomoney.ru/to/4100117354062028
-
-# contacts
-* telegram channel: https://t.me/TTMediaBot_chat
-* E-mail: TTMediaBot@gmail.com
+- Built upon [gumerov-amir/TTMediaBot](https://github.com/gumerov-amir/TTMediaBot) and TeamTalk 5 SDK by BearWare.dk.
+- Licensed under the [MIT License](LICENSE).

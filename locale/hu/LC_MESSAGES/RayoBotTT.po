@@ -1,0 +1,646 @@
+# Hungarian translations for TTMediaBot.
+# Copyright (C) 2026 TTMediaBot-team
+# This file is distributed under the same license as the TTMediaBot project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version:  TTMediaBot\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-09-11 03:29+0000\n"
+"PO-Revision-Date: 2024-01-18 16:31+0100\n"
+"Last-Translator: Гумеров Амир Эдуардович <gumerov.amir.e@gmail.com>\n"
+"Language: hu\n"
+"Language-Team: TTMediaBot's developers, Nikolett Till\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: /home/ttbot/bot/app_vars.py:12
+msgid ""
+"A media streaming bot for TeamTalk.\n"
+"Authors: Amir Gumerov, Vladislav Kopylov, Beqa Gozalishvili, Kirill "
+"Belousov.\n"
+"Home page: https://github.com/gumerov-amir/TTMediaBotLicense: Mit License"
+msgstr ""
+"Egy media streamelésre alkalmas bot a TeamTalk programhoz\n"
+"Fejlesztők: Amir Gumerov, Vladislav Kopylov, Beqa Gozalishvili, Kirill "
+"Belousov.\n"
+"Weboldal: https://github.com/gumerov-amir/TTMediaBot.\n"
+"License: Mit License"
+
+#: /home/ttbot/bot/TeamTalk/__init__.py:269
+msgid "Send \"h\" for help"
+msgstr "Küldj egy h-t a parancsok megismeréséhez"
+
+#: /home/ttbot/bot/commands/__init__.py:111
+msgid "Unknown command. Send \"h\" for help."
+msgstr "Ismeretlen parancs. Küldj egy h-t a parancsok megismeréséhez."
+
+#: /home/ttbot/bot/commands/__init__.py:117
+#: /home/ttbot/bot/modules/uploader.py:48
+#, python-brace-format
+msgid "Error: {}"
+msgstr "Hiba: {}"
+
+#: /home/ttbot/bot/commands/__init__.py:129
+msgid "You are banned"
+msgstr "Tiltva vagy"
+
+#: /home/ttbot/bot/commands/__init__.py:133
+msgid "You are not in bot's channel"
+msgstr "Nem tartózkodsz a bottal egy csatornában"
+
+#: /home/ttbot/bot/commands/__init__.py:137
+msgid "Bot is locked"
+msgstr "A bot zárolva van"
+
+#: /home/ttbot/bot/commands/__init__.py:141
+msgid "This command is blocked"
+msgstr "Tiltott parancs"
+
+#: /home/ttbot/bot/commands/__init__.py:165
+msgid "Unknown command"
+msgstr "Ismeretlen parancs"
+
+#: /home/ttbot/bot/commands/admin_commands.py:19
+msgid ""
+"+/-COMMAND Blocks or unblocks commands. +COMMAND adds command to the "
+"blocklist. -COMMAND removes from it. Without a command shows the "
+"blocklist"
+msgstr ""
+"+/-PARANCS letiltja vagy feloldja a parancsokat. +PARANCS hozzáadja a "
+"parancsot a tiltólistához, a -PARANCS pedig eltávolítja azt. Paraméterek "
+"nélkül a tiltólistát mutatja"
+
+#: /home/ttbot/bot/commands/admin_commands.py:30
+#: /home/ttbot/bot/commands/admin_commands.py:309
+#: /home/ttbot/bot/commands/admin_commands.py:339
+#: /home/ttbot/bot/commands/user_commands.py:470
+#: /home/ttbot/bot/commands/user_commands.py:482
+#: /home/ttbot/bot/commands/user_commands.py:486
+#: /home/ttbot/bot/commands/user_commands.py:525
+#: /home/ttbot/bot/commands/user_commands.py:538
+msgid "The list is empty"
+msgstr "A lista üres"
+
+#: /home/ttbot/bot/commands/admin_commands.py:35
+#: /home/ttbot/bot/commands/admin_commands.py:291
+#: /home/ttbot/bot/commands/admin_commands.py:323
+#: /home/ttbot/bot/commands/user_commands.py:419
+msgid "Added"
+msgstr "Hozzáadva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:37
+msgid "This command is already added"
+msgstr "Ez a parancs már hozzá van adva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:43
+#: /home/ttbot/bot/commands/admin_commands.py:297
+#: /home/ttbot/bot/commands/admin_commands.py:329
+#: /home/ttbot/bot/commands/user_commands.py:445
+msgid "Deleted"
+msgstr "Törölve"
+
+#: /home/ttbot/bot/commands/admin_commands.py:45
+msgid "This command is not blocked"
+msgstr "Ez a parancs nincs letiltva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:54
+msgid "GENDER Changes bot's gender. n neutral, m male, f female"
+msgstr "NEM Megválltoztatja a bot nemét. N semleges, m férfi, f nő"
+
+#: /home/ttbot/bot/commands/admin_commands.py:68
+msgid "LANGUAGE Changes bot's language"
+msgstr "NYELV Megváltoztatja a bot nyelvét"
+
+#: /home/ttbot/bot/commands/admin_commands.py:77
+msgid "The language has been changed"
+msgstr "A nyelv sikeresen megváltoztatva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:79
+msgid "Incorrect language"
+msgstr "Ismeretlen nyelv"
+
+#: /home/ttbot/bot/commands/admin_commands.py:82
+#, python-brace-format
+msgid ""
+"Current language: {current_language}. Available languages: "
+"{available_languages}"
+msgstr ""
+"Jelenlegi nyelv: {current_language}. Elérhető nyelvek: "
+"{available_languages}"
+
+#: /home/ttbot/bot/commands/admin_commands.py:92
+msgid "NICKNAME Changes bot's nickname"
+msgstr "BECENÉV Megváltoztatja a bot becenevét"
+
+#: /home/ttbot/bot/commands/admin_commands.py:103
+msgid ""
+"r/f Clears bot's cache. r clears recents, f clears favorites, without an "
+"option clears the entire cache"
+msgstr ""
+"r/f Törli a bot memóriájában található adatokat. Az r kitörli a "
+"nemrégiben lejátszott tartalmat, az f a kedvenceket távolítja el, konkrét"
+" paraméter hiányában az egész gyorsítótár törlődik"
+
+#: /home/ttbot/bot/commands/admin_commands.py:111
+msgid "Cache cleared"
+msgstr "Gyorsítótár törölve"
+
+#: /home/ttbot/bot/commands/admin_commands.py:115
+msgid "Recents cleared"
+msgstr "Legutóbbiak törölve"
+
+#: /home/ttbot/bot/commands/admin_commands.py:119
+msgid "Favorites cleared"
+msgstr "Kedvencek törölve"
+
+#: /home/ttbot/bot/commands/admin_commands.py:126
+msgid ""
+"Join channel. first argument is channel name or id, second argument is "
+"password, split argument \" | \", if password is undefined, don't type "
+"second argument"
+msgstr ""
+"Csatlakozás egy csatornához. Első szempontként add meg a csatorna nevét "
+"vagy azonosítóját, ezután írd be a jelszót, a két paramétert függőleges "
+"vonallal | válaszd el. Ha a jelszó ismeretlen, vagy nem létezik, második "
+"paramétert ne írj be"
+
+#: /home/ttbot/bot/commands/admin_commands.py:145
+msgid "This channel does not exist"
+msgstr "Ez a csatorna nem létezik"
+
+#: /home/ttbot/bot/commands/admin_commands.py:148
+msgid "Timed out while joining channel"
+msgstr ""
+
+#: /home/ttbot/bot/commands/admin_commands.py:151
+#, python-brace-format
+msgid "Error joining channel: {error}"
+msgstr "Hiba a csatornához való csatlakozás közben: {error}"
+
+#: /home/ttbot/bot/commands/admin_commands.py:195
+msgid "Enables or disables voice transmission"
+msgstr "Hang aktiválása vagy letiltása"
+
+#: /home/ttbot/bot/commands/admin_commands.py:202
+#: /home/ttbot/bot/commands/admin_commands.py:204
+msgid "Voice transmission enabled"
+msgstr "Hangaktiválás engedélyezve"
+
+#: /home/ttbot/bot/commands/admin_commands.py:209
+msgid "Voice transmission disabled"
+msgstr "Hangaktiválás letiltva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:215
+msgid "Locks or unlocks the bot"
+msgstr "Zárolja vagy feloldja a botot"
+
+#: /home/ttbot/bot/commands/admin_commands.py:220
+msgid "Locked"
+msgstr "Zárolva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:222
+msgid "Unlocked"
+msgstr "Feloldva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:229
+msgid "STATUS Changes bot's status"
+msgstr "STÁTUSZ Megváltoztatja a bot státuszát"
+
+#: /home/ttbot/bot/commands/admin_commands.py:239
+msgid "Enables or disables event handling"
+msgstr "Az eseménykezelés engedélyezése vagy letiltása"
+
+#: /home/ttbot/bot/commands/admin_commands.py:246
+msgid "Event handling is enabled"
+msgstr "Eseménykezelés engedélyezve"
+
+#: /home/ttbot/bot/commands/admin_commands.py:248
+msgid "Event handling is disabled"
+msgstr "Eseménykezelés letiltva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:256
+msgid "Enables or disables sending of channel messages"
+msgstr "A csatornaüzenetek küldésének engedélyezése vagy letiltása"
+
+#: /home/ttbot/bot/commands/admin_commands.py:264
+msgid "Channel messages enabled"
+msgstr "Csatornaüzenetek engedélyezve"
+
+#: /home/ttbot/bot/commands/admin_commands.py:266
+msgid "Channel messages disabled"
+msgstr "Csatornaüzenetek letiltva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:273
+msgid "Saves bot's configuration"
+msgstr "A bot beállításainak mentése"
+
+#: /home/ttbot/bot/commands/admin_commands.py:277
+msgid "Configuration saved"
+msgstr "Beállítások elmentve"
+
+#: /home/ttbot/bot/commands/admin_commands.py:284
+msgid ""
+"+/-USERNAME Manages a list of administrators. +USERNAME adds a user. "
+"-USERNAME removes it. Without an option shows the list"
+msgstr ""
+"+/-FELHASZNÁLÓNÉV Kezeli az adminisztrátorok listáját. +FELHASZNÁLÓNÉV "
+"felhasználó hozzáadása. -FELHASZNÁLÓNÉV felhasználó eltávolítása. "
+"Paraméterek nélkül a listát mutatja"
+
+#: /home/ttbot/bot/commands/admin_commands.py:300
+msgid "This user is not in the admin list"
+msgstr "Ez a felhasználó nem szerepel az adminisztrátor listán"
+
+#: /home/ttbot/bot/commands/admin_commands.py:316
+msgid ""
+"+/-USERNAME Manages a list of banned users. +USERNAME adds a user. "
+"-USERNAME removes it. Without an option shows the list"
+msgstr ""
+"+/-FELHASZNÁLÓNÉV Kezeli a tiltott felhasználók listáját. +FELHASZNÁLÓNÉV"
+" felhasználó hozzáadása. -FELHASZNÁLÓNÉV felhasználó eltávolítása. "
+"Paraméterek nélkül a listát mutatja"
+
+#: /home/ttbot/bot/commands/admin_commands.py:331
+msgid "This user is not banned"
+msgstr "Ez a felhasználó nincs tiltva"
+
+#: /home/ttbot/bot/commands/admin_commands.py:345
+msgid "Quits the bot"
+msgstr "Kilépteti a botot a szerverről"
+
+#: /home/ttbot/bot/commands/admin_commands.py:354
+msgid "Restarts the bot"
+msgstr "Újraindítja a botot"
+
+#: /home/ttbot/bot/commands/admin_commands.py:369
+msgid "Returns current channel's ID"
+msgstr "Megadja az aktuális csatorna azonosítóját"
+
+#: /home/ttbot/bot/commands/command.py:28
+msgid "help text not found"
+msgstr "nem található segédszöveg"
+
+#: /home/ttbot/bot/commands/user_commands.py:16
+msgid "Shows command help"
+msgstr "Megjeleníti a parancsok súgóját"
+
+#: /home/ttbot/bot/commands/user_commands.py:25
+msgid "Shows information about the bot"
+msgstr "Megjeleníti a botra vonatkozó információkat"
+
+#: /home/ttbot/bot/commands/user_commands.py:35
+msgid ""
+"QUERY Plays tracks found for the query. If no query is given, plays or "
+"pauses current track"
+msgstr ""
+"LEKÉRDEZÉS A lekérdezés eredményéül kapott zeneszámok lejátszása. Ha "
+"nincs lekérdezés megadva, akkor az aktuális számot játssza le vagy "
+"szünetelteti"
+
+#: /home/ttbot/bot/commands/user_commands.py:42
+msgid "Searching..."
+msgstr "Keresés..."
+
+#: /home/ttbot/bot/commands/user_commands.py:51
+#, python-brace-format
+msgid "{nickname} requested {request}"
+msgstr "{nickname} kérte {request}"
+
+#: /home/ttbot/bot/commands/user_commands.py:56
+#: /home/ttbot/bot/commands/user_commands.py:189
+#: /home/ttbot/bot/commands/user_commands.py:206
+#, python-brace-format
+msgid "Playing {}"
+msgstr "Lejátszás"
+
+#: /home/ttbot/bot/commands/user_commands.py:60
+msgid "Nothing is found for your query"
+msgstr "Keresésed nem hozott eredményt"
+
+#: /home/ttbot/bot/commands/user_commands.py:63
+msgid "The selected service is currently unavailable"
+msgstr "A kiválasztott szolgáltatás jelenleg nem elérhető"
+
+# | msgid "URL Plays a stream from bot given URL"
+#: /home/ttbot/bot/commands/user_commands.py:75
+msgid "URL Plays a stream from a given URL"
+msgstr "URL Egy adott URL-címről való lejátszás"
+
+#: /home/ttbot/bot/commands/user_commands.py:85
+#, python-brace-format
+msgid "{nickname} requested playing from a URL"
+msgstr "{nickname} egy URL címről kérvényezett lejátszást"
+
+#: /home/ttbot/bot/commands/user_commands.py:94
+msgid "Incorrect protocol"
+msgstr "Helytelen protokoll"
+
+#: /home/ttbot/bot/commands/user_commands.py:96
+#: /home/ttbot/bot/commands/user_commands.py:484
+#: /home/ttbot/bot/commands/user_commands.py:527
+msgid "Cannot process stream URL"
+msgstr "Nem lehet feldolgozni a stream URL-címét"
+
+#: /home/ttbot/bot/commands/user_commands.py:98
+msgid "The path cannot be found"
+msgstr "Az elérési útvonal nem található"
+
+#: /home/ttbot/bot/commands/user_commands.py:106
+msgid "Stops playback"
+msgstr "Szünetelteti a lejátszást"
+
+#: /home/ttbot/bot/commands/user_commands.py:113
+#, python-brace-format
+msgid "{nickname} stopped playback"
+msgstr "{nickname} szüneteltette a lejátszást"
+
+#: /home/ttbot/bot/commands/user_commands.py:119
+#: /home/ttbot/bot/commands/user_commands.py:152
+#: /home/ttbot/bot/commands/user_commands.py:171
+#: /home/ttbot/bot/commands/user_commands.py:195
+#: /home/ttbot/bot/commands/user_commands.py:212
+#: /home/ttbot/bot/commands/user_commands.py:359
+#: /home/ttbot/bot/commands/user_commands.py:368
+#: /home/ttbot/bot/commands/user_commands.py:421
+#: /home/ttbot/bot/commands/user_commands.py:453
+#: /home/ttbot/bot/commands/user_commands.py:503
+#: /home/ttbot/bot/commands/user_commands.py:567
+msgid "Nothing is playing"
+msgstr "Semmi nincs lejátszás alatt"
+
+#: /home/ttbot/bot/commands/user_commands.py:126
+#, python-brace-format
+msgid ""
+"VOLUME Sets the volume to a value between 0 and {max_volume}. If no "
+"volume is specified, the current volume level is displayed"
+msgstr ""
+"HANGERŐ A hangerőt 0 és {max_volume} közötti értékre állítja. Ha nincs "
+"megadva érték, akkor az aktuális hangerőszint jelenik meg"
+
+#: /home/ttbot/bot/commands/user_commands.py:147
+#, python-brace-format
+msgid "STEP Seeks current track backward. the default step is {seek_step} seconds"
+msgstr ""
+"VISSZA az aktuális tartalmat visszafelé pörgeti. Az alapértelmezett idő "
+"{seek_step} másodperc"
+
+#: /home/ttbot/bot/commands/user_commands.py:166
+#, python-brace-format
+msgid "STEP Seeks current track forward. the default step is {seek_step} seconds"
+msgstr ""
+"ELŐRE Az aktuális tartalmat előre pörgeti. Az alapértelmezett idő "
+"{seek_step} másodperc"
+
+#: /home/ttbot/bot/commands/user_commands.py:184
+msgid "Plays next track"
+msgstr "A következő zene lejátszása"
+
+#: /home/ttbot/bot/commands/user_commands.py:193
+msgid "No next track"
+msgstr "Nincs több tartalom"
+
+#: /home/ttbot/bot/commands/user_commands.py:201
+msgid "Plays previous track"
+msgstr "Az előző tartalom lejátszása"
+
+#: /home/ttbot/bot/commands/user_commands.py:210
+msgid "No previous track"
+msgstr "Nincs előző tartalom"
+
+#: /home/ttbot/bot/commands/user_commands.py:219
+msgid ""
+"MODE Sets the playback mode. If no mode is specified, the current mode "
+"and a list of modes are displayed"
+msgstr ""
+"MÓD Lejátszási mód beállítása. Ha nincs megadva mód, az aktuálisan "
+"beállított mód, illetve a lehetséges opciók listája jelenik meg"
+
+#: /home/ttbot/bot/commands/user_commands.py:224
+msgid "Single Track"
+msgstr "Egyetlen zeneszám"
+
+#: /home/ttbot/bot/commands/user_commands.py:225
+msgid "Repeat Track"
+msgstr "Zeneszám ismétlése"
+
+#: /home/ttbot/bot/commands/user_commands.py:226
+msgid "Track list"
+msgstr "Lejátszási lista"
+
+#: /home/ttbot/bot/commands/user_commands.py:227
+msgid "Repeat track list"
+msgstr "Lejátszási lista ismétlése"
+
+#: /home/ttbot/bot/commands/user_commands.py:228
+msgid "Random"
+msgstr "Véletlenszerű lejátszás"
+
+#: /home/ttbot/bot/commands/user_commands.py:231
+#, python-brace-format
+msgid ""
+"Current mode: {current_mode}\n"
+"{modes}"
+msgstr ""
+"Jelenlegi mód: {current_mode}\n"
+"{modes}"
+
+#: /home/ttbot/bot/commands/user_commands.py:249
+#, python-brace-format
+msgid "Current mode: {mode}"
+msgstr "Jelenlegi mód: {mode}"
+
+#: /home/ttbot/bot/commands/user_commands.py:262
+msgid ""
+"SERVICE Selects the service to play from, sv SERVICE h returns additional"
+" help. If no service is specified, the current service and a list of "
+"available services are displayed"
+msgstr ""
+"SZOLGÁLTATÁS A forrás kiválasztása, az sv SZOLGÁLTATÁS h paranccsal "
+"további segítséget kaphatsz. Ha nincs megadva paraméter, az aktuális "
+"szolgáltatás és az elérhető opciók listája jelenik meg"
+
+#: /home/ttbot/bot/commands/user_commands.py:270
+#, python-brace-format
+msgid ""
+"Unknown service.\n"
+"{}"
+msgstr "Ismeretlen szolgáltatás"
+
+#: /home/ttbot/bot/commands/user_commands.py:279
+#, python-brace-format
+msgid ""
+"Current service: {}\n"
+"Warning: {}"
+msgstr ""
+"Jelenlegi szolgáltatás: {}\n"
+"Figyelmeztetés: {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:281
+#, python-brace-format
+msgid "Current service: {}"
+msgstr "Jelenlegi szolgáltatás: {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:287
+#, python-brace-format
+msgid ""
+"Error: {error}\n"
+"{service} is disabled"
+msgstr ""
+"Hiba: {error}\n"
+"A {service} le van tiltva"
+
+#: /home/ttbot/bot/commands/user_commands.py:294
+#, python-brace-format
+msgid "{service} is disabled"
+msgstr "A {service} le van tiltva"
+
+#: /home/ttbot/bot/commands/user_commands.py:301
+msgid "This service has no additional help"
+msgstr "Ez a szolgáltatás nem tartalmaz további segítséget"
+
+#: /home/ttbot/bot/commands/user_commands.py:320
+#, python-brace-format
+msgid "{} (Warning: {})"
+msgstr "{} (Figyelmeztetés: {})"
+
+#: /home/ttbot/bot/commands/user_commands.py:327
+#, python-brace-format
+msgid ""
+"Current service: {current_service}\n"
+"Available:\n"
+"{available_services}\n"
+"send sv SERVICE h for additional help"
+msgstr ""
+"Jelenlegi szolgáltatás: {current_service}\n"
+"Elérhető szolgáltatások: {available_services}\n"
+"Add ki az \"sv h\" parancsot egy adott szolgáltatással kapcsolatos "
+"további segítségért"
+
+#: /home/ttbot/bot/commands/user_commands.py:339
+msgid "NUMBER Selects track by number from the list of current results"
+msgstr ""
+"SZÁM Tartalom kiválasztása annak száma szerint az aktuális eredmények "
+"listájából"
+
+#: /home/ttbot/bot/commands/user_commands.py:351
+msgid "Incorrect number"
+msgstr "Helytelen szám"
+
+#: /home/ttbot/bot/commands/user_commands.py:353
+#: /home/ttbot/bot/commands/user_commands.py:364
+#, python-brace-format
+msgid "Playing {} {}"
+msgstr "Lejátszás {} {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:357
+#: /home/ttbot/bot/commands/user_commands.py:447
+#: /home/ttbot/bot/commands/user_commands.py:480
+#: /home/ttbot/bot/commands/user_commands.py:523
+msgid "Out of list"
+msgstr "Listán kívül"
+
+# | msgid "" "SPEED Sets playback speed from bot.25 to 4. If no speed is
+# given,
+# | shows " "current speed"
+#: /home/ttbot/bot/commands/user_commands.py:375
+msgid ""
+"SPEED Sets playback speed from 0.25 to 4. If no speed is given, shows "
+"current speed"
+msgstr ""
+"SEBESSÉG Beállítja a lejátszási sebességet 0,25 és 4 között. Ha nincs "
+"megadva paraméter, az aktuális sebességet mutatja"
+
+#: /home/ttbot/bot/commands/user_commands.py:380
+#, python-brace-format
+msgid "Current rate: {}"
+msgstr "Jelenlegi sebesség: {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:394
+msgid ""
+"+/-NUMBER Manages favorite tracks. + adds the current track to favorites."
+" - removes a track requested from favorites. If a number is specified "
+"after +/-, adds/removes a track with that number"
+msgstr ""
+"+/-SZÁM Kedvenc zeneszámok kezelése. A + hozzáadja az aktuális zeneszámot"
+" a kedvencekhez, a - eltávolítja azt. Ha a +/- után egy szám van megadva,"
+" hozzáadja/eltávolítja az ezzel a számmal rendelkező zeneszámot"
+
+#: /home/ttbot/bot/commands/user_commands.py:400
+msgid "This command is not available for guest users"
+msgstr "Ez a parancs vendégfelhasználók számára nem elérhető"
+
+#: /home/ttbot/bot/commands/user_commands.py:451
+msgid "This track is not in favorites"
+msgstr "Ez a szám nincs a kedvencek között"
+
+#: /home/ttbot/bot/commands/user_commands.py:492
+msgid "Gets a direct link to the current track"
+msgstr "Közvetlen linket kap az aktuális zeneszámhoz"
+
+#: /home/ttbot/bot/commands/user_commands.py:501
+msgid "URL is not available"
+msgstr "Ez az URL nem elérhető"
+
+# | msgid "" "NUMBER Plays a track with  the given number from bot list of
+# | recent " "tracks. Without a number shows recent tracks"
+#: /home/ttbot/bot/commands/user_commands.py:510
+msgid ""
+"NUMBER Plays a track with  the given number from a list of recent tracks."
+" Without a number shows recent tracks"
+msgstr ""
+"SZÁM A megadott számmal rendelkező zeneszámot játssza le a legutóbbi "
+"zeneszámok listájából. Szám megadása nélkül az előzményeket mutatja"
+
+#: /home/ttbot/bot/commands/user_commands.py:546
+msgid "Downloads the current track and uploads it to the channel."
+msgstr "Letölti az aktuális zeneszámot, és feltölti a csatorna fájljai közé."
+
+#: /home/ttbot/bot/commands/user_commands.py:555
+msgid "Cannot upload file to channel"
+msgstr "Ezt a fájlt nem lehet feltölteni"
+
+#: /home/ttbot/bot/commands/user_commands.py:563
+msgid "Downloading..."
+msgstr "Letöltés..."
+
+#: /home/ttbot/bot/commands/user_commands.py:565
+msgid "Live streams cannot be downloaded"
+msgstr "Élő adásokat nem lehet letölteni"
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:37
+#, python-brace-format
+msgid "Playing: {track_name}"
+msgstr "Lejátszás: {track_name}"
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:43
+#, python-brace-format
+msgid "Playing: {stream_url}"
+msgstr "Lejátszás: {stream_url}"
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:54
+#, python-brace-format
+msgid "Paused: {track_name}"
+msgstr "Szüneteltetve: {track_name}"
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:60
+#, python-brace-format
+msgid "Paused: {stream_url}"
+msgstr "Szüneteltetve: {stream_url}"
+
+#: /home/ttbot/bot/modules/uploader.py:60
+msgid "Error: upload timed out"
+msgstr ""
+
+#: /home/ttbot/bot/services/yam.py:43
+msgid "Token is not provided"
+msgstr "Nincs megadva token"
+
+#: /home/ttbot/bot/services/yam.py:47
+msgid "You don't have Yandex Plus"
+msgstr "Nincs Yandex Plus előfizetésed"
+

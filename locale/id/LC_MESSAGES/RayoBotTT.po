@@ -1,0 +1,636 @@
+# Indonesian (Indonesia) translations for TTMediaBot.
+# Copyright (C) 2026 TTMediaBot-team
+# This file is distributed under the same license as the TTMediaBot project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: TTMediaBot VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-09-11 03:29+0000\n"
+"PO-Revision-Date: 2022-04-15 20:17+0700\n"
+"Last-Translator: \n"
+"Language: id_ID\n"
+"Language-Team: Infinity Art And Technology\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: /home/ttbot/bot/app_vars.py:12
+msgid ""
+"A media streaming bot for TeamTalk.\n"
+"Authors: Amir Gumerov, Vladislav Kopylov, Beqa Gozalishvili, Kirill "
+"Belousov.\n"
+"Home page: https://github.com/gumerov-amir/TTMediaBotLicense: Mit License"
+msgstr ""
+"Bot streaming media untuk TeamTalk.\n"
+"Pengembang: Amir Gumerov, Vladislav Kopylov, Beqa Gozalishvili, Kirill "
+"Belousov.\n"
+"Home page: https://github.com/gumerov-amir/TTMediaBotLicense: Mit License"
+
+#: /home/ttbot/bot/TeamTalk/__init__.py:269
+msgid "Send \"h\" for help"
+msgstr "Kirim \"h\" untuk bantuan."
+
+#: /home/ttbot/bot/commands/__init__.py:111
+msgid "Unknown command. Send \"h\" for help."
+msgstr "Perintah tidak dikenal. Kirim \"h\" untuk bantuan."
+
+#: /home/ttbot/bot/commands/__init__.py:117
+#: /home/ttbot/bot/modules/uploader.py:48
+#, python-brace-format
+msgid "Error: {}"
+msgstr "Kesalahan: {}."
+
+#: /home/ttbot/bot/commands/__init__.py:129
+msgid "You are banned"
+msgstr "Anda dilarang."
+
+#: /home/ttbot/bot/commands/__init__.py:133
+msgid "You are not in bot's channel"
+msgstr "Anda tidak berada di saluran bot."
+
+#: /home/ttbot/bot/commands/__init__.py:137
+msgid "Bot is locked"
+msgstr "Bot dikunci."
+
+#: /home/ttbot/bot/commands/__init__.py:141
+msgid "This command is blocked"
+msgstr "Perintah ini diblokir."
+
+#: /home/ttbot/bot/commands/__init__.py:165
+msgid "Unknown command"
+msgstr "Perintah tidak diketahui."
+
+#: /home/ttbot/bot/commands/admin_commands.py:19
+msgid ""
+"+/-COMMAND Blocks or unblocks commands. +COMMAND adds command to the "
+"blocklist. -COMMAND removes from it. Without a command shows the "
+"blocklist"
+msgstr ""
+"+/-Perintah Memblokir atau membuka blokir perintah. +Perintah tambahkan "
+"perintah ke daftar blokir. -Perintah hapus perintah dari daftar perintah."
+" Tanpa argumen apapun, tampilkan daftar blokir."
+
+#: /home/ttbot/bot/commands/admin_commands.py:30
+#: /home/ttbot/bot/commands/admin_commands.py:309
+#: /home/ttbot/bot/commands/admin_commands.py:339
+#: /home/ttbot/bot/commands/user_commands.py:470
+#: /home/ttbot/bot/commands/user_commands.py:482
+#: /home/ttbot/bot/commands/user_commands.py:486
+#: /home/ttbot/bot/commands/user_commands.py:525
+#: /home/ttbot/bot/commands/user_commands.py:538
+msgid "The list is empty"
+msgstr "Daftar kosong."
+
+#: /home/ttbot/bot/commands/admin_commands.py:35
+#: /home/ttbot/bot/commands/admin_commands.py:291
+#: /home/ttbot/bot/commands/admin_commands.py:323
+#: /home/ttbot/bot/commands/user_commands.py:419
+msgid "Added"
+msgstr "Ditambahkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:37
+msgid "This command is already added"
+msgstr "Perintah ini sudah ditambahkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:43
+#: /home/ttbot/bot/commands/admin_commands.py:297
+#: /home/ttbot/bot/commands/admin_commands.py:329
+#: /home/ttbot/bot/commands/user_commands.py:445
+msgid "Deleted"
+msgstr "Dihapus."
+
+#: /home/ttbot/bot/commands/admin_commands.py:45
+msgid "This command is not blocked"
+msgstr "Perintah ini tidak diblokir."
+
+#: /home/ttbot/bot/commands/admin_commands.py:54
+msgid "GENDER Changes bot's gender. n neutral, m male, f female"
+msgstr ""
+"JENIS KELAMIN Mengubah jenis kelamin bot. n netral, m laki-laki, f "
+"perempuan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:68
+msgid "LANGUAGE Changes bot's language"
+msgstr "Bahasa ubah bahasa bot."
+
+#: /home/ttbot/bot/commands/admin_commands.py:77
+msgid "The language has been changed"
+msgstr "Bahasa telah diubah."
+
+#: /home/ttbot/bot/commands/admin_commands.py:79
+msgid "Incorrect language"
+msgstr "Bahasa tidak tersedia."
+
+#: /home/ttbot/bot/commands/admin_commands.py:82
+#, python-brace-format
+msgid ""
+"Current language: {current_language}. Available languages: "
+"{available_languages}"
+msgstr ""
+"Bahasa saat ini: {current_language}. Bahasa yang tersedia: "
+"{available_languages}."
+
+#: /home/ttbot/bot/commands/admin_commands.py:92
+msgid "NICKNAME Changes bot's nickname"
+msgstr "NAMA PANGGILAN ubah nama panggilan bot."
+
+#: /home/ttbot/bot/commands/admin_commands.py:103
+msgid ""
+"r/f Clears bot's cache. r clears recents, f clears favorites, without an "
+"option clears the entire cache"
+msgstr ""
+"r/f Membersihkan cache bot. r hapus daftar terbaru, f hapus daftar "
+"favorit, tanpa argumen apapun hapus seluruh cache."
+
+#: /home/ttbot/bot/commands/admin_commands.py:111
+msgid "Cache cleared"
+msgstr "Seluruh daftar cache dibersihkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:115
+msgid "Recents cleared"
+msgstr "Daftar cache terbaru dibersihkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:119
+msgid "Favorites cleared"
+msgstr "Daftar cache favorit dibersihkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:126
+msgid ""
+"Join channel. first argument is channel name or id, second argument is "
+"password, split argument \" | \", if password is undefined, don't type "
+"second argument"
+msgstr ""
+"Gabung dengan saluran. argumen pertama adalah nama atau ID saluran, "
+"argumen kedua adalah kata sandi, Setiap argumen dipisahkan oleh tanda "
+"garis fertikal (|), jika kata sandi tidak ditentukan, jangan ketik "
+"argumen kedua."
+
+#: /home/ttbot/bot/commands/admin_commands.py:145
+msgid "This channel does not exist"
+msgstr "Saluran ini tidak ada."
+
+#: /home/ttbot/bot/commands/admin_commands.py:148
+msgid "Timed out while joining channel"
+msgstr ""
+
+#: /home/ttbot/bot/commands/admin_commands.py:151
+#, python-brace-format
+msgid "Error joining channel: {error}"
+msgstr "Terjadi kesalahan saat bergabung dengan saluran: {error}."
+
+#: /home/ttbot/bot/commands/admin_commands.py:195
+msgid "Enables or disables voice transmission"
+msgstr "Mengaktifkan atau menonaktifkan aktifasi suara."
+
+#: /home/ttbot/bot/commands/admin_commands.py:202
+#: /home/ttbot/bot/commands/admin_commands.py:204
+msgid "Voice transmission enabled"
+msgstr "Aktifasi suara diaktifkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:209
+msgid "Voice transmission disabled"
+msgstr "Aktifasi suara dinonaktifkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:215
+msgid "Locks or unlocks the bot"
+msgstr "Kunci atau buka kunci bot."
+
+#: /home/ttbot/bot/commands/admin_commands.py:220
+msgid "Locked"
+msgstr "Terkunci."
+
+#: /home/ttbot/bot/commands/admin_commands.py:222
+msgid "Unlocked"
+msgstr "Tidak terkunci."
+
+#: /home/ttbot/bot/commands/admin_commands.py:229
+msgid "STATUS Changes bot's status"
+msgstr "STATUS ubah status bot."
+
+#: /home/ttbot/bot/commands/admin_commands.py:239
+msgid "Enables or disables event handling"
+msgstr "Mengaktifkan atau menonaktifkan penanganan acara."
+
+#: /home/ttbot/bot/commands/admin_commands.py:246
+msgid "Event handling is enabled"
+msgstr "Penanganan acara diaktifkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:248
+msgid "Event handling is disabled"
+msgstr "Penanganan acara dinonaktifkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:256
+msgid "Enables or disables sending of channel messages"
+msgstr "Mengaktifkan atau menonaktifkan mengirim pesan teks ke saluran."
+
+#: /home/ttbot/bot/commands/admin_commands.py:264
+msgid "Channel messages enabled"
+msgstr "Pesan teks ke saluran diaktifkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:266
+msgid "Channel messages disabled"
+msgstr "Pesan teks ke saluran dinonaktifkan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:273
+msgid "Saves bot's configuration"
+msgstr "Simpan konfigurasi bot."
+
+#: /home/ttbot/bot/commands/admin_commands.py:277
+msgid "Configuration saved"
+msgstr "Konfigurasi disimpan."
+
+#: /home/ttbot/bot/commands/admin_commands.py:284
+msgid ""
+"+/-USERNAME Manages a list of administrators. +USERNAME adds a user. "
+"-USERNAME removes it. Without an option shows the list"
+msgstr ""
+"+/-NAMAPENGGUNA Kelola daftar administrator. +NAMAPENGGUNA tambahkan "
+"pengguna ke daftar administrator. -NAMAPENGGUNA hapus dari daftar "
+"administrator. Tampa argumen apapun tampilkan daftar administrator."
+
+#: /home/ttbot/bot/commands/admin_commands.py:300
+msgid "This user is not in the admin list"
+msgstr "Pengguna ini tidak ada dalam daftar administrator."
+
+#: /home/ttbot/bot/commands/admin_commands.py:316
+msgid ""
+"+/-USERNAME Manages a list of banned users. +USERNAME adds a user. "
+"-USERNAME removes it. Without an option shows the list"
+msgstr ""
+"+/-NAMAPENGGUNA KELOLA daftar pengguna yang dilarang. +NAMAPENGGUNA "
+"tambahkan pengguna ke daftar pengguna yang dilarang. -NAMAPENGGUNA hapus "
+"dari daftar pengguna yang dilarang. Tanpa argumen apapun tampilkan daftar"
+" pengguna yang dilarang."
+
+#: /home/ttbot/bot/commands/admin_commands.py:331
+msgid "This user is not banned"
+msgstr "Pengguna ini tidak dilarang."
+
+#: /home/ttbot/bot/commands/admin_commands.py:345
+msgid "Quits the bot"
+msgstr "Tutup bot."
+
+#: /home/ttbot/bot/commands/admin_commands.py:354
+msgid "Restarts the bot"
+msgstr "Mulai ulang bot."
+
+#: /home/ttbot/bot/commands/admin_commands.py:369
+msgid "Returns current channel's ID"
+msgstr ""
+
+#: /home/ttbot/bot/commands/command.py:28
+msgid "help text not found"
+msgstr "teks bantuan tidak ditemukan."
+
+#: /home/ttbot/bot/commands/user_commands.py:16
+msgid "Shows command help"
+msgstr "Tampilkan bantuan perintah."
+
+#: /home/ttbot/bot/commands/user_commands.py:25
+msgid "Shows information about the bot"
+msgstr "Tampilkan informasi tentang bot."
+
+#: /home/ttbot/bot/commands/user_commands.py:35
+msgid ""
+"QUERY Plays tracks found for the query. If no query is given, plays or "
+"pauses current track"
+msgstr ""
+"KUERI Memutar trek yang ditemukan untuk kueri. Jika tidak ada kueri yang "
+"diberikan, putar atau jeda trek saat ini."
+
+#: /home/ttbot/bot/commands/user_commands.py:42
+msgid "Searching..."
+msgstr "Mencari..."
+
+#: /home/ttbot/bot/commands/user_commands.py:51
+#, python-brace-format
+msgid "{nickname} requested {request}"
+msgstr "{nickname} meminta {request}."
+
+#: /home/ttbot/bot/commands/user_commands.py:56
+#: /home/ttbot/bot/commands/user_commands.py:189
+#: /home/ttbot/bot/commands/user_commands.py:206
+#, python-brace-format
+msgid "Playing {}"
+msgstr "Memutar {}."
+
+#: /home/ttbot/bot/commands/user_commands.py:60
+msgid "Nothing is found for your query"
+msgstr "Tidak ada yang ditemukan untuk kueri Anda."
+
+#: /home/ttbot/bot/commands/user_commands.py:63
+msgid "The selected service is currently unavailable"
+msgstr "Layanan yang dipilih saat ini tidak tersedia."
+
+#: /home/ttbot/bot/commands/user_commands.py:75
+msgid "URL Plays a stream from a given URL"
+msgstr "URL Memutar aliran dari URL tertentu."
+
+#: /home/ttbot/bot/commands/user_commands.py:85
+#, python-brace-format
+msgid "{nickname} requested playing from a URL"
+msgstr "{nickname} meminta pemutaran dari URL."
+
+#: /home/ttbot/bot/commands/user_commands.py:94
+msgid "Incorrect protocol"
+msgstr "Protokol salah."
+
+#: /home/ttbot/bot/commands/user_commands.py:96
+#: /home/ttbot/bot/commands/user_commands.py:484
+#: /home/ttbot/bot/commands/user_commands.py:527
+msgid "Cannot process stream URL"
+msgstr "Tidak dapat memproses URL streaming."
+
+#: /home/ttbot/bot/commands/user_commands.py:98
+msgid "The path cannot be found"
+msgstr "Path tidak dapat ditemukan."
+
+#: /home/ttbot/bot/commands/user_commands.py:106
+msgid "Stops playback"
+msgstr "Hentikan pemutaran."
+
+#: /home/ttbot/bot/commands/user_commands.py:113
+#, python-brace-format
+msgid "{nickname} stopped playback"
+msgstr "{nickname} menghentikan pemutaran."
+
+#: /home/ttbot/bot/commands/user_commands.py:119
+#: /home/ttbot/bot/commands/user_commands.py:152
+#: /home/ttbot/bot/commands/user_commands.py:171
+#: /home/ttbot/bot/commands/user_commands.py:195
+#: /home/ttbot/bot/commands/user_commands.py:212
+#: /home/ttbot/bot/commands/user_commands.py:359
+#: /home/ttbot/bot/commands/user_commands.py:368
+#: /home/ttbot/bot/commands/user_commands.py:421
+#: /home/ttbot/bot/commands/user_commands.py:453
+#: /home/ttbot/bot/commands/user_commands.py:503
+#: /home/ttbot/bot/commands/user_commands.py:567
+msgid "Nothing is playing"
+msgstr "Tidak ada yang diputar."
+
+#: /home/ttbot/bot/commands/user_commands.py:126
+#, python-brace-format
+msgid ""
+"VOLUME Sets the volume to a value between 0 and {max_volume}. If no "
+"volume is specified, the current volume level is displayed"
+msgstr ""
+"VOLUME Menyetel volume ke nilai antara 0 dan {max_volume}. Jika tidak ada"
+" volume yang ditentukan, level volume saat ini ditampilkan."
+
+#: /home/ttbot/bot/commands/user_commands.py:147
+#, python-brace-format
+msgid "STEP Seeks current track backward. the default step is {seek_step} seconds"
+msgstr "Mundur {seek_step} detik."
+
+#: /home/ttbot/bot/commands/user_commands.py:166
+#, python-brace-format
+msgid "STEP Seeks current track forward. the default step is {seek_step} seconds"
+msgstr "Maju {seek_step} detik."
+
+#: /home/ttbot/bot/commands/user_commands.py:184
+msgid "Plays next track"
+msgstr "Putar trek berikutnya."
+
+#: /home/ttbot/bot/commands/user_commands.py:193
+msgid "No next track"
+msgstr "Tidak ada trek berikutnya."
+
+#: /home/ttbot/bot/commands/user_commands.py:201
+msgid "Plays previous track"
+msgstr "Putar trek sebelumnya."
+
+#: /home/ttbot/bot/commands/user_commands.py:210
+msgid "No previous track"
+msgstr "Tidak ada trek sebelumnya."
+
+#: /home/ttbot/bot/commands/user_commands.py:219
+msgid ""
+"MODE Sets the playback mode. If no mode is specified, the current mode "
+"and a list of modes are displayed"
+msgstr ""
+"MODE Mengatur mode pemutaran. Jika tidak ada mode yang ditentukan, mode "
+"saat ini dan daftar mode akan ditampilkan."
+
+#: /home/ttbot/bot/commands/user_commands.py:224
+msgid "Single Track"
+msgstr "Trek tunggal"
+
+#: /home/ttbot/bot/commands/user_commands.py:225
+msgid "Repeat Track"
+msgstr "Ulangi trek"
+
+#: /home/ttbot/bot/commands/user_commands.py:226
+msgid "Track list"
+msgstr "Daftar trek"
+
+#: /home/ttbot/bot/commands/user_commands.py:227
+msgid "Repeat track list"
+msgstr "Ulangi daftar trek"
+
+#: /home/ttbot/bot/commands/user_commands.py:228
+msgid "Random"
+msgstr "Acak"
+
+#: /home/ttbot/bot/commands/user_commands.py:231
+#, python-brace-format
+msgid ""
+"Current mode: {current_mode}\n"
+"{modes}"
+msgstr ""
+"Mode saat ini: {current_mode}\n"
+"{mode}."
+
+#: /home/ttbot/bot/commands/user_commands.py:249
+#, python-brace-format
+msgid "Current mode: {mode}"
+msgstr "Mode saat ini: {mode}."
+
+#: /home/ttbot/bot/commands/user_commands.py:262
+msgid ""
+"SERVICE Selects the service to play from, sv SERVICE h returns additional"
+" help. If no service is specified, the current service and a list of "
+"available services are displayed"
+msgstr ""
+"LAYANAN Memilih layanan untuk digunakan, sv LAYANAN h TAMPILKAN bantuan "
+"tambahan. Jika tidak ada layanan yang ditentukan, layanan saat ini dan "
+"daftar layanan yang tersedia akan ditampilkan."
+
+#: /home/ttbot/bot/commands/user_commands.py:270
+#, python-brace-format
+msgid ""
+"Unknown service.\n"
+"{}"
+msgstr ""
+"Layanan tidak dikenal.\n"
+"{}"
+
+#: /home/ttbot/bot/commands/user_commands.py:279
+#, python-brace-format
+msgid ""
+"Current service: {}\n"
+"Warning: {}"
+msgstr ""
+"Layanan saat ini: {}\n"
+"Peringatan: {}"
+
+#: /home/ttbot/bot/commands/user_commands.py:281
+#, python-brace-format
+msgid "Current service: {}"
+msgstr "Layanan saat ini: {}."
+
+#: /home/ttbot/bot/commands/user_commands.py:287
+#, python-brace-format
+msgid ""
+"Error: {error}\n"
+"{service} is disabled"
+msgstr ""
+"Kesalahan: {error}\n"
+"{service} dinonaktifkan."
+
+#: /home/ttbot/bot/commands/user_commands.py:294
+#, python-brace-format
+msgid "{service} is disabled"
+msgstr "{service} dinonaktifkan."
+
+#: /home/ttbot/bot/commands/user_commands.py:301
+msgid "This service has no additional help"
+msgstr "Layanan ini tidak memiliki bantuan tambahan."
+
+#: /home/ttbot/bot/commands/user_commands.py:320
+#, python-brace-format
+msgid "{} (Warning: {})"
+msgstr "{} (Peringatan: {})."
+
+#: /home/ttbot/bot/commands/user_commands.py:327
+#, python-brace-format
+msgid ""
+"Current service: {current_service}\n"
+"Available:\n"
+"{available_services}\n"
+"send sv SERVICE h for additional help"
+msgstr ""
+"Layanan saat ini: {current_service}\n"
+"Tersedia:\n"
+"{available_services}\n"
+"kirim sv LAYANAN h untuk bantuan tambahan."
+
+#: /home/ttbot/bot/commands/user_commands.py:339
+msgid "NUMBER Selects track by number from the list of current results"
+msgstr "NOMOR Memilih trek dengan nomor dari daftar hasil saat ini."
+
+#: /home/ttbot/bot/commands/user_commands.py:351
+msgid "Incorrect number"
+msgstr "Nomor salah."
+
+#: /home/ttbot/bot/commands/user_commands.py:353
+#: /home/ttbot/bot/commands/user_commands.py:364
+#, python-brace-format
+msgid "Playing {} {}"
+msgstr "Memutar {} {}."
+
+#: /home/ttbot/bot/commands/user_commands.py:357
+#: /home/ttbot/bot/commands/user_commands.py:447
+#: /home/ttbot/bot/commands/user_commands.py:480
+#: /home/ttbot/bot/commands/user_commands.py:523
+msgid "Out of list"
+msgstr "Daftar terlampaui."
+
+#: /home/ttbot/bot/commands/user_commands.py:375
+msgid ""
+"SPEED Sets playback speed from 0.25 to 4. If no speed is given, shows "
+"current speed"
+msgstr ""
+"KECEPATAN Mengatur kecepatan pemutaran dari 0,25 hingga 4. Jika tidak ada"
+" kecepatan yang ditetapkan, tampilkan kecepatan saat ini."
+
+#: /home/ttbot/bot/commands/user_commands.py:380
+#, python-brace-format
+msgid "Current rate: {}"
+msgstr "Kecepatan saat ini: {}."
+
+#: /home/ttbot/bot/commands/user_commands.py:394
+msgid ""
+"+/-NUMBER Manages favorite tracks. + adds the current track to favorites."
+" - removes a track requested from favorites. If a number is specified "
+"after +/-, adds/removes a track with that number"
+msgstr ""
+"+/-NOMOR kelola trek favorit. + tambahkan trek saat ini ke daftar "
+"favorit. -NOMOR hapus trek yang diminta dari daftar favorit. Jika nomor "
+"ditentukan setelah +/-, tambahkan/hapus trek dengan nomor itu."
+
+#: /home/ttbot/bot/commands/user_commands.py:400
+msgid "This command is not available for guest users"
+msgstr "Perintah ini tidak tersedia untuk pengguna guest."
+
+#: /home/ttbot/bot/commands/user_commands.py:451
+msgid "This track is not in favorites"
+msgstr "Lagu ini tidak ada di daftar favorit."
+
+#: /home/ttbot/bot/commands/user_commands.py:492
+msgid "Gets a direct link to the current track"
+msgstr "Dapatkan tautan langsung ke trek saat ini."
+
+#: /home/ttbot/bot/commands/user_commands.py:501
+msgid "URL is not available"
+msgstr "URL tidak tersedia."
+
+#: /home/ttbot/bot/commands/user_commands.py:510
+msgid ""
+"NUMBER Plays a track with  the given number from a list of recent tracks."
+" Without a number shows recent tracks"
+msgstr ""
+"NOMOR PUTAR trek dengan nomor tertentu dari daftar trek terbaru. Tanpa "
+"nomor TAMPILKAN DAFTAR trek terbaru."
+
+#: /home/ttbot/bot/commands/user_commands.py:546
+msgid "Downloads the current track and uploads it to the channel."
+msgstr "Unduh trek saat ini dan unggah ke saluran.."
+
+#: /home/ttbot/bot/commands/user_commands.py:555
+msgid "Cannot upload file to channel"
+msgstr "Tidak dapat mengunggah file ke saluran."
+
+#: /home/ttbot/bot/commands/user_commands.py:563
+msgid "Downloading..."
+msgstr "Mengunduh..."
+
+#: /home/ttbot/bot/commands/user_commands.py:565
+msgid "Live streams cannot be downloaded"
+msgstr "Streaming langsung tidak dapat diunduh."
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:37
+#, python-brace-format
+msgid "Playing: {track_name}"
+msgstr "Memutar: {track_name}."
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:43
+#, python-brace-format
+msgid "Playing: {stream_url}"
+msgstr "Memutar: {stream_url}."
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:54
+#, python-brace-format
+msgid "Paused: {track_name}"
+msgstr "dijeda: {track_name}."
+
+#: /home/ttbot/bot/connectors/tt_player_connector.py:60
+#, python-brace-format
+msgid "Paused: {stream_url}"
+msgstr "dijeda: {stream_url}."
+
+#: /home/ttbot/bot/modules/uploader.py:60
+msgid "Error: upload timed out"
+msgstr ""
+
+#: /home/ttbot/bot/services/yam.py:43
+msgid "Token is not provided"
+msgstr "Token tidak disediakan."
+
+#: /home/ttbot/bot/services/yam.py:47
+msgid "You don't have Yandex Plus"
+msgstr "Anda tidak memiliki Yandex Plus."
+

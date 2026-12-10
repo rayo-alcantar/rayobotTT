@@ -5,15 +5,14 @@ from typing import Callable, TYPE_CHECKING
 if TYPE_CHECKING:
     from bot.translator import Translator
 
-app_name = "TTMediaBot"
-app_version = "2.3.1"
+app_name = "RayoBotTT"
+app_version = "1.0.0"
 client_name = app_name + "-V" + app_version
 about_text: Callable[[Translator], str] = lambda translator: translator.translate(
     """\
-A media streaming bot for TeamTalk.
-Authors: Amir Gumerov, Vladislav Kopylov, Beqa Gozalishvili, Kirill Belousov.
-Home page: https://github.com/gumerov-amir/TTMediaBot\
-License: Mit License\
+An AI-powered media streaming and server assistant bot for TeamTalk.
+Home page: https://github.com/rayo-alcantar/rayobotTT
+Based on TTMediaBot (MIT License).\
 """
 )
 fallback_service = "yt"

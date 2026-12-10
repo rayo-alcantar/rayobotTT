@@ -1,0 +1,22 @@
+services:
+  pot-provider:
+    image: brainicism/bgutil-ytdlp-pot-provider:2.0.2-deno
+    container_name: rayobottt-pot-provider
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4416:4416"
+
+  rayobot:
+    build: .
+    container_name: rayobottt
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - pot-provider
+    volumes:
+      - ./data:/home/rayobot/data
+    environment:
+      RAYOBOT_YTDLP_POT_PROVIDER_URL: http://127.0.0.1:4416
+      RAYOBOT_MPV_AO: pulse
+      RAYOBOT_SUPPRESS_NATIVE_AUDIO_STDERR: "1"

@@ -134,6 +134,11 @@ TeamTalk_DLL/
 TeamTalkPy/
 config.json
 *config.json
+data/
+cookies.txt
+ai_settings.json
+*.backup-*
+*.bak*
 *.dat
 *.log
 .*env/
