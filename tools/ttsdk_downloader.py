@@ -42,12 +42,16 @@ def get_url_suffix_from_platform() -> str:
 
 
 def download() -> None:
-    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.3'}
-    r = requests.get(url, headers=headers)
+    headers = {"User-Agent": "RayoBotTT/1.0"}
+    r = requests.get(url, headers=headers, timeout=30)
+    r.raise_for_status()
     page = bs4.BeautifulSoup(r.text, features="html.parser")
-    # The last tested version series is v5.15x
+    # The last tested version series is v5.19x
     versions = page.find_all("li")
-    version = [i for i in versions if "5.19" in i.text][-1].a.get("href")[0:-1]
+    matched = [i for i in versions if "5.19" in i.text]
+    if not matched:
+        raise RuntimeError(f"Could not find TeamTalk SDK v5.19 on {url}")
+    version = matched[-1].a.get("href")[0:-1]
     download_url = (
         url
         + "/"
