@@ -2,8 +2,9 @@ from __future__ import annotations
 from typing import List, Optional, TYPE_CHECKING
 
 from bot.commands.command import Command
+from bot.modules.gemini import GeminiError
 from bot.player.enums import Mode, State, TrackType
-from bot.TeamTalk.structs import User, UserRight
+from bot.TeamTalk.structs import User, UserRight, UserType
 from bot import errors, app_vars
 
 if TYPE_CHECKING:
@@ -86,7 +87,10 @@ class PlayUrlCommand(Command):
                         ).format(nickname=user.nickname),
                         type=2,
                     )
-                self.run_async(self.player.play, tracks)
+                prefetch_mode = "playlist" if len(tracks) > 1 else "default"
+                self.run_async(
+                    self.player.play, tracks, None, prefetch_mode
+                )
             except errors.IncorrectProtocolError:
                 return self.translator.translate("Incorrect protocol")
             except errors.ServiceError:
@@ -421,7 +425,21 @@ class FavoritesCommand(Command):
         if (self.player.state != State.Stopped and len(arg) == 1) or len(arg) > 1:
             try:
                 if len(arg) == 1:
-                    self.cache.favorites[user.username].remove(self.player.track)
+                    current = self.player.track.get_raw()
+                    current_url = current.__dict__.get("_source_url") or current.__dict__.get("_url", getattr(current, "url", None))
+                    removed = False
+                    for idx, track in enumerate(self.cache.favorites[user.username]):
+                        track_url = track.__dict__.get("_source_url") or track.__dict__.get("_url", getattr(track, "url", None))
+                        if (
+                            getattr(track, "service", None)
+                            == getattr(current, "service", None)
+                            and track_url == current_url
+                        ):
+                            del self.cache.favorites[user.username][idx]
+                            removed = True
+                            break
+                    if not removed:
+                        raise ValueError()
                 else:
                     del self.cache.favorites[user.username][int(arg[1::]) - 1]
                 self.cache_manager.save()
@@ -429,7 +447,7 @@ class FavoritesCommand(Command):
             except IndexError:
                 return self.translator.translate("Out of list")
             except ValueError:
-                if not arg[1::].isdigit:
+                if not arg[1::].isdigit():
                     return self.help
                 return self.translator.translate("This track is not in favorites")
         else:
@@ -454,13 +472,17 @@ class FavoritesCommand(Command):
 
     def _play(self, arg: str, user: User) -> Optional[str]:
         try:
-            self.player.play(
+            self.player.play_first_playable(
                 self.cache.favorites[user.username], start_track_index=int(arg) - 1
             )
         except ValueError:
             raise errors.InvalidArgumentError()
         except IndexError:
             return self.translator.translate("Out of list")
+        except errors.NothingFoundError:
+            return self.translator.translate("The list is empty")
+        except errors.ServiceError:
+            return self.translator.translate("Cannot process stream URL")
         except KeyError:
             return self.translator.translate("The list is empty")
 
@@ -492,7 +514,7 @@ class RecentsCommand(Command):
     def __call__(self, arg: str, user: User) -> Optional[str]:
         if arg:
             try:
-                self.player.play(
+                self.player.play_first_playable(
                     list(reversed(list(self.cache.recents))),
                     start_track_index=int(arg) - 1,
                 )
@@ -500,6 +522,10 @@ class RecentsCommand(Command):
                 raise errors.InvalidArgumentError()
             except IndexError:
                 return self.translator.translate("Out of list")
+            except errors.NothingFoundError:
+                return self.translator.translate("The list is empty")
+            except errors.ServiceError:
+                return self.translator.translate("Cannot process stream URL")
         else:
             track_names: List[str] = []
             for number, track in enumerate(reversed(self.cache.recents)):
@@ -540,3 +566,31 @@ class DownloadCommand(Command):
                 return self.translator.translate("Live streams cannot be downloaded")
         else:
             return self.translator.translate("Nothing is playing")
+
+class GeminiCommand(Command):
+    @property
+    def help(self) -> str:
+        return self.translator.translate(
+            "QUESTION Talk to the AI assistant (Gemini 4 + web search + server/music tools), or send a natural-language message directly. Send 'g reset' to clear history"
+        )
+
+    def __call__(self, arg: str, user: User) -> Optional[str]:
+        query = arg.strip()
+        if not query:
+            raise errors.InvalidArgumentError()
+        user_key = user.username or str(user.id)
+        if query.lower() in ("reset", "clear"):
+            self.command_processor.gemini_client.clear_history(user_key)
+            return self.translator.translate("Gemini conversation history cleared")
+        is_admin = bool(user.is_admin or user.type == UserType.Admin)
+        self.ttclient.send_message(self.translator.translate("Thinking..."), user)
+        try:
+            return self.command_processor.gemini_client.ask(
+                user_key,
+                query,
+                user=user,
+                is_admin=is_admin,
+                toolbox=self.command_processor.ai_toolbox,
+            )
+        except GeminiError as exc:
+            return str(exc)

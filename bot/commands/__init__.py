@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import logging
 import re
-from threading import Thread
 from typing import Any, List, TYPE_CHECKING, Tuple
 
 from bot import app_vars, errors
 from bot.TeamTalk.structs import Message, User, UserType
 from bot.commands import admin_commands, user_commands
 from bot.commands.task_processor import TaskProcessor
+from bot.modules.gemini import GeminiClient
+from bot.modules.ai_tools import AIToolbox
 
 re_command = re.compile("[a-z]+")
 re_arg_split = re.compile(r"(?<!\\)\|")
@@ -20,6 +22,10 @@ if TYPE_CHECKING:
 class CommandProcessor:
     def __init__(self, bot: Bot):
         self.task_processor = TaskProcessor(self)
+        self._executor = ThreadPoolExecutor(
+            max_workers=4,
+            thread_name_prefix="CmdWorker",
+        )
         self.bot = bot
         self.config = bot.config
         self.config_manager = bot.config_manager
@@ -31,7 +37,12 @@ class CommandProcessor:
         self.ttclient = bot.ttclient
         self.translator = bot.translator
         self.locked = False
-        self.current_command_id = 0
+        self.gemini_client = GeminiClient(
+            self.config_manager.config_dir,
+            default_bot_name=self.config.teamtalk.nickname or app_vars.app_name,
+            default_server_name=self.config.teamtalk.hostname or "the server",
+        )
+        self.ai_toolbox = AIToolbox(self)
         self.commands_dict = {
             "h": user_commands.HelpCommand,
             "a": user_commands.AboutCommand,
@@ -51,6 +62,7 @@ class CommandProcessor:
             "gl": user_commands.GetLinkCommand,
             "dl": user_commands.DownloadCommand,
             "r": user_commands.RecentsCommand,
+            "g": user_commands.GeminiCommand,
         }
         self.admin_commands_dict = {
             "cg": admin_commands.ChangeGenderCommand,
@@ -76,23 +88,37 @@ class CommandProcessor:
     def run(self):
         self.task_processor.start()
 
+    def close(self) -> None:
+        self.task_processor.close()
+        self.task_processor.join(timeout=1.0)
+        self._executor.shutdown(wait=False, cancel_futures=True)
+
     def __call__(self, message: Message) -> None:
-        command_thread = Thread(target=self._run, args=(message,))
-        command_thread.start()
+        self._executor.submit(self._run, message)
+
+    def resolve_command(self, text: str, user: User) -> Tuple[str, Any, str]:
+        stripped = text.strip()
+        try:
+            command_name, arg = self.parse_command(stripped)
+            command_class = self.get_command(command_name, user)
+            if command_name == "a" and arg.strip():
+                return "g", user_commands.GeminiCommand, stripped
+            return command_name, command_class, arg
+        except (errors.ParseCommandError, errors.UnknownCommandError):
+            return "g", user_commands.GeminiCommand, stripped
 
     def _run(self, message: Message) -> None:
+        command_name = ""
         try:
-            command_name, arg = self.parse_command(message.text)
+            text = (message.text or "").strip()
+            if not text:
+                return
+            command_name, command_class, arg = self.resolve_command(text, message.user)
             if self.check_access(message.user, command_name):
-                command_class = self.get_command(command_name, message.user)
                 command = command_class(self)
-                self.current_command_id = id(command)
                 result = command(arg, message.user)
                 if result:
-                    self.ttclient.send_message(
-                        result,
-                        message.user,
-                    )  # here was command.ttclient later
+                    self.ttclient.send_message(result, message.user)
         except errors.InvalidArgumentError:
             self.ttclient.send_message(
                 self.help(command_name, message.user),
@@ -100,11 +126,6 @@ class CommandProcessor:
             )
         except errors.AccessDeniedError as e:
             self.ttclient.send_message(str(e), message.user)
-        except (errors.ParseCommandError, errors.UnknownCommandError):
-            self.ttclient.send_message(
-                self.translator.translate('Unknown command. Send "h" for help.'),
-                message.user,
-            )
         except Exception as e:
             logging.error("", exc_info=True)
             self.ttclient.send_message(

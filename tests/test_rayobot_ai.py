@@ -1,0 +1,185 @@
+import os
+import tempfile
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+from bot.TeamTalk.structs import UserType
+from bot.commands import CommandProcessor, user_commands
+from bot.modules.ai_tools import (
+    ADMIN_ONLY_TOOLS,
+    AIToolbox,
+    build_welcome_messages,
+    get_tool_declarations,
+)
+from bot.modules.gemini import GeminiClient, build_system_instruction
+from bot.services.yt import YtService
+
+
+def test_resolve_command_keeps_classic_and_routes_natural_language():
+    cp = object.__new__(CommandProcessor)
+    cp.commands_dict = {
+        "h": user_commands.HelpCommand,
+        "a": user_commands.AboutCommand,
+        "p": user_commands.PlayPauseCommand,
+        "g": user_commands.GeminiCommand,
+    }
+    cp.admin_commands_dict = {}
+    user = SimpleNamespace(is_admin=False, type=UserType.Default, username="alice", nickname="Alice", id=2)
+
+    assert cp.resolve_command("p never gonna give you up", user) == (
+        "p",
+        user_commands.PlayPauseCommand,
+        "never gonna give you up",
+    )
+    assert cp.resolve_command("a", user) == ("a", user_commands.AboutCommand, "")
+    assert cp.resolve_command("a ver ponme una cancion", user) == (
+        "g",
+        user_commands.GeminiCommand,
+        "a ver ponme una cancion",
+    )
+    assert cp.resolve_command("who is online right now?", user) == (
+        "g",
+        user_commands.GeminiCommand,
+        "who is online right now?",
+    )
+    assert cp.resolve_command("g hello", user) == ("g", user_commands.GeminiCommand, "hello")
+
+
+def test_ai_tools_rbac_and_admin_enforcement():
+    user_decls = {d["name"]: d for d in get_tool_declarations(is_admin=False)}
+    admin_decls = {d["name"]: d for d in get_tool_declarations(is_admin=True)}
+
+    assert user_decls.keys().isdisjoint(ADMIN_ONLY_TOOLS)
+    assert ADMIN_ONLY_TOOLS.issubset(admin_decls.keys())
+    assert "broadcast" in admin_decls["send_message_to_server"]["parameters"]["properties"]["scope"]["enum"]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        cp = SimpleNamespace(
+            config_manager=SimpleNamespace(config_dir=tmp),
+            config=SimpleNamespace(
+                logger=SimpleNamespace(file_name="RayoBotTT.log"),
+                teamtalk=SimpleNamespace(nickname="RayoBotTT", hostname="tt.example.com", username="bot"),
+                general=SimpleNamespace(language="en"),
+            ),
+            gemini_client=GeminiClient(tmp),
+            ttclient=MagicMock(),
+        )
+        toolbox = AIToolbox(cp)
+        user = SimpleNamespace(id=10, username="guest", nickname="Guest")
+
+        for tool_name in ("run_python", "configure_welcome_greetings", "move_user", "get_bot_logs"):
+            res = toolbox.execute(tool_name, {}, user=user, is_admin=False)
+            assert "Permission denied" in res.get("error", "")
+
+
+def test_run_python_sandbox_strips_env_and_redacts_secrets():
+    with tempfile.TemporaryDirectory() as tmp:
+        cp = SimpleNamespace(
+            config_manager=SimpleNamespace(config_dir=tmp),
+            config=SimpleNamespace(
+                logger=SimpleNamespace(file_name="RayoBotTT.log"),
+                teamtalk=SimpleNamespace(nickname="RayoBotTT", hostname="tt.example.com", username="bot"),
+                general=SimpleNamespace(language="en"),
+            ),
+            gemini_client=GeminiClient(tmp),
+            ttclient=MagicMock(),
+        )
+        toolbox = AIToolbox(cp)
+        admin = SimpleNamespace(id=1, username="admin", nickname="Admin")
+
+        fake_secret = "AIza" + "DummySecretToken1234567890"
+        with patch.dict(os.environ, {"GEMINI_API_KEY": fake_secret}):
+            res = toolbox.execute(
+                "run_python",
+                {"code": f"import os; print(2**10, 'GEMINI_API_KEY' in os.environ, '{fake_secret}')"},
+                user=admin,
+                is_admin=True,
+                redact_secrets=[fake_secret],
+            )
+        assert res["exit_code"] == 0
+        assert "1024 False ***REDACTED***" in res["stdout"]
+        assert fake_secret not in res["stdout"]
+
+
+def test_build_welcome_messages_roles_genders_and_languages():
+    for lang, expected_admin_m, expected_admin_f, expected_user_f in [
+        ("es", "jefe", "jefa", "Bienvenida"),
+        ("en", "boss", "boss", "Welcome"),
+    ]:
+        bm, dm = build_welcome_messages("Alex", True, "male", "RayoBotTT", "TestSrv", lang)
+        assert expected_admin_m in dm and "TestSrv" in bm
+        bm_f, dm_f = build_welcome_messages("Sam", True, "female", "RayoBotTT", "TestSrv", lang)
+        assert expected_admin_f in dm_f and "TestSrv" in bm_f
+        bm_n, dm_n = build_welcome_messages("Pat", True, "neutral", "RayoBotTT", "TestSrv", lang)
+        assert "RayoBotTT" in dm_n and "TestSrv" in bm_n
+        bm_uf, dm_uf = build_welcome_messages("Mia", False, "female", "RayoBotTT", "TestSrv", lang)
+        assert expected_user_f in bm_uf and "RayoBotTT" in dm_uf
+
+
+def test_configure_welcome_greetings_persists_in_ai_settings():
+    with tempfile.TemporaryDirectory() as tmp:
+        cp = SimpleNamespace(
+            config_manager=SimpleNamespace(config_dir=tmp),
+            config=SimpleNamespace(
+                logger=SimpleNamespace(file_name="RayoBotTT.log"),
+                teamtalk=SimpleNamespace(nickname="RayoBotTT", hostname="tt.example.com", username="bot"),
+                general=SimpleNamespace(language="en"),
+            ),
+            gemini_client=GeminiClient(tmp),
+            ttclient=MagicMock(),
+        )
+        toolbox = AIToolbox(cp)
+        admin = SimpleNamespace(id=1, username="admin", nickname="Admin")
+
+        res_off = toolbox.execute(
+            "configure_welcome_greetings",
+            {"enabled": False, "send_broadcast": False},
+            user=admin,
+            is_admin=True,
+        )
+        assert res_off["welcome_enabled"] is False
+        assert res_off["welcome_broadcast"] is False
+        assert os.path.isfile(os.path.join(tmp, "ai_settings.json"))
+
+        reloaded = AIToolbox(cp).execute("configure_welcome_greetings", {}, user=admin, is_admin=True)
+        assert reloaded["welcome_enabled"] is False
+        assert reloaded["welcome_broadcast"] is False
+
+
+def test_yt_service_uses_mweb_with_pot_provider_and_no_cookies():
+    with tempfile.TemporaryDirectory() as tmp:
+        cookie_file = os.path.join(tmp, "cookies.txt")
+        with open(cookie_file, "w", encoding="utf-8") as f:
+            f.write("# Netscape HTTP Cookie File\n")
+
+        bot = MagicMock()
+        with patch.dict(os.environ, {"RAYOBOT_YTDLP_POT_PROVIDER_URL": "http://127.0.0.1:4416/"}):
+            svc_nocookie = YtService(bot, SimpleNamespace(enabled=True, cookiefile_path=""))
+            svc_nocookie.initialize()
+            assert svc_nocookie._ydl_config["extractor_args"]["youtube"]["player_client"] == ["mweb"]
+            assert svc_nocookie._ydl_config["extractor_args"]["youtubepot-bgutilhttp"]["base_url"] == ["http://127.0.0.1:4416"]
+            assert "cookiefile" not in svc_nocookie._ydl_config
+
+            svc_cookie = YtService(bot, SimpleNamespace(enabled=True, cookiefile_path=cookie_file))
+            svc_cookie.initialize()
+            assert svc_cookie._ydl_config["extractor_args"]["youtube"]["player_client"] == ["default"]
+            assert svc_cookie._ydl_config["cookiefile"] == cookie_file
+
+
+def test_gemini_client_env_instruction_and_redaction():
+    with tempfile.TemporaryDirectory() as tmp:
+        env_path = os.path.join(tmp, ".env")
+        fake_key = "AIza" + "FakeKey12345678901234567890"
+        with open(env_path, "w", encoding="utf-8") as f:
+            f.write(f"GEMINI_API_KEY={fake_key}\nBOT_NAME=Nova\nBOT_SERVER_NAME=MyServer\n")
+
+        client = GeminiClient(tmp)
+        env = client._load_env()
+        assert env["BOT_NAME"] == "Nova"
+        assert env["BOT_SERVER_NAME"] == "MyServer"
+
+        instr = build_system_instruction("Nova", "MyServer", "Be brief.")
+        assert "Nova" in instr and "MyServer" in instr and "Be brief." in instr
+
+        redacted = client._redact(f"leaked {fake_key} here", fake_key)
+        assert "AIza" not in redacted and "***REDACTED***" in redacted

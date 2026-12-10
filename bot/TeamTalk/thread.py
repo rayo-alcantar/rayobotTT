@@ -1,17 +1,16 @@
 from __future__ import annotations
-from importlib.machinery import SourceFileLoader
+
 import logging
 import os
-from threading import Thread
-import time
-from typing import Any, Callable, Optional, Tuple, TYPE_CHECKING
-from types import ModuleType
-
-
-import types
 import sys
+import time
+from importlib.machinery import SourceFileLoader
+from threading import Event, Thread
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Callable, Optional, Tuple
 
-from bot.TeamTalk.structs import *
+from bot.TeamTalk.structs import Event as TTEvent
+from bot.TeamTalk.structs import EventType, Flags, MessageType, State
 
 if TYPE_CHECKING:
     from bot import Bot
@@ -25,14 +24,17 @@ class TeamTalkThread(Thread):
         self.bot = bot
         self.config = ttclient.config
         self.ttclient = ttclient
+        self._stop_event = Event()
+        self._connected_at: float = 0.0
 
     def run(self) -> None:
         if self.config.event_handling.load_event_handlers:
             self.event_handlers = self.import_event_handlers()
-        self._close = False
-        while not self._close:
+        while not self._stop_event.is_set():
             event = self.ttclient.get_event(self.ttclient.tt.getMessage())
             if event.event_type == EventType.NONE:
+                if self._stop_event.is_set():
+                    break
                 continue
             elif (
                 event.event_type == EventType.ERROR
@@ -57,11 +59,14 @@ class TeamTalkThread(Thread):
                 self.ttclient.uploaded_files_queue.put(event.file)
             elif (
                 event.event_type == EventType.CON_FAILED
+                or event.event_type == EventType.CON_CRYPT_ERROR
                 or event.event_type == EventType.CON_LOST
                 or event.event_type == EventType.MYSELF_KICKED
             ):
                 if event.event_type == EventType.CON_FAILED:
                     logging.warning("Connection failed")
+                elif event.event_type == EventType.CON_CRYPT_ERROR:
+                    logging.warning("Connection failed due to encryption error")
                 elif event.event_type == EventType.CON_LOST:
                     logging.warning("Server lost")
                 else:
@@ -74,7 +79,8 @@ class TeamTalkThread(Thread):
                     or self.config.reconnection_attempts < 0
                 ):
                     self.ttclient.disconnect()
-                    time.sleep(self.config.reconnection_timeout)
+                    if self._stop_event.wait(self.config.reconnection_timeout):
+                        break
                     self.ttclient.connect()
                     self.ttclient.reconnect_attempt += 1
                 else:
@@ -92,7 +98,8 @@ class TeamTalkThread(Thread):
                         < self.config.reconnection_attempts
                         or self.config.reconnection_attempts < 0
                     ):
-                        time.sleep(self.config.reconnection_timeout)
+                        if self._stop_event.wait(self.config.reconnection_timeout):
+                            break
                         self.ttclient.login()
                     else:
                         logging.error("Login error")
@@ -105,7 +112,8 @@ class TeamTalkThread(Thread):
                         < self.config.reconnection_attempts
                         or self.config.reconnection_attempts < 0
                     ):
-                        time.sleep(self.config.reconnection_timeout)
+                        if self._stop_event.wait(self.config.reconnection_timeout):
+                            break
                         self.ttclient.join()
                     else:
                         logging.error("Error joining channel")
@@ -121,12 +129,26 @@ class TeamTalkThread(Thread):
                 self.ttclient.reconnect_attempt = 0
                 self.ttclient.reconnect = True
                 self.ttclient.state = State.CONNECTED
+                self._connected_at = time.monotonic()
                 self.ttclient.change_status_text(self.ttclient.status)
+            if (
+                event.event_type == EventType.USER_LOGGEDIN
+                and self.ttclient.state == State.CONNECTED
+                and self._connected_at > 0
+                and (time.monotonic() - self._connected_at) >= 5.0
+            ):
+                try:
+                    self.bot.command_processor._executor.submit(
+                        self.bot.command_processor.ai_toolbox.handle_user_logged_in,
+                        event.user,
+                    )
+                except Exception as exc:
+                    logging.error("Failed to schedule welcome greeting: %s", exc)
             if self.config.event_handling.load_event_handlers:
                 self.run_event_handler(event)
 
     def close(self) -> None:
-        self._close = True
+        self._stop_event.set()
 
     def get_function_name_by_event_type(self, event_type: EventType) -> str:
         return f"on_{event_type.name.lower()}"
@@ -160,17 +182,16 @@ class TeamTalkThread(Thread):
                 logging.error(
                     "Incorrect path to event handlers. An empty module will be used"
                 )
-                module = types.ModuleType("event_handlers")
+                module = ModuleType("event_handlers")
         except Exception as e:
             logging.error(
-                "Can't load specified event handlers. Error: {}. An empty module will be used.".format(
-                    e
-                )
+                "Can't load specified event handlers. Error: %s. An empty module will be used.",
+                e,
             )
-            module = types.ModuleType("event_handlers")
+            module = ModuleType("event_handlers")
         return module
 
-    def parse_event(self, event: Event) -> Tuple[Any, ...]:
+    def parse_event(self, event: TTEvent) -> Tuple[Any, ...]:
         if event.event_type in (
             EventType.USER_UPDATE,
             EventType.USER_JOINED,
@@ -188,15 +209,12 @@ class TeamTalkThread(Thread):
             EventType.CHANNEL_REMOVE,
         ):
             return (event.channel,)
-        elif event.event_type in (
-            EventType.FILE_NEW,
-            EventType.FILE_REMOVE,
-        ):
+        elif event.event_type in (EventType.FILE_NEW, EventType.FILE_REMOVE):
             return (event.file,)
         else:
             return (1, 2)
 
-    def run_event_handler(self, event: Event) -> None:
+    def run_event_handler(self, event: TTEvent) -> None:
         try:
             event_handler: Optional[Callable[..., None]] = getattr(
                 self.event_handlers,
@@ -208,7 +226,7 @@ class TeamTalkThread(Thread):
             try:
                 event_handler(*self.parse_event(event), self.bot)
             except Exception as e:
-                print("Error in event handling {}".format(e))
+                logging.error("Error in event handling %s", e)
         except AttributeError:
             self.event_handlers = self.import_event_handlers()
             self.run_event_handler(event)
