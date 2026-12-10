@@ -21,6 +21,8 @@ Based on [TTMediaBot](https://github.com/gumerov-amir/TTMediaBot) (MIT License),
 
 ## Quick Start (Docker Compose — Recommended)
 
+For a full walkthrough covering firewall/ports, permissions, TLS, verification, and troubleshooting on Linux servers, see the [VPS Deployment Guide](docs/vps-deployment.md).
+
 1. **Clone the repository**:
    ```bash
    git clone https://github.com/rayo-alcantar/rayobotTT.git
@@ -33,8 +35,9 @@ Based on [TTMediaBot](https://github.com/gumerov-amir/TTMediaBot) (MIT License),
    cp config_default.json data/config.json
    cp .env.example data/.env
    ```
-   - Edit `data/config.json` with your TeamTalk server details (`hostname`, `tcp_port`, `udp_port`, `encrypted`, `nickname`, `username`, `password`, `users.admins`).
+   - Edit `data/config.json` with your TeamTalk server details (`hostname`, `tcp_port`, `udp_port`, `encrypted`, `nickname`, `username`, `password`, `users.admins`) and set Docker's PulseAudio null sink (`"output_device": 1`, `"input_device": 5`, verified with `--devices`).
    - Edit `data/.env` and set `GEMINI_API_KEY` (plus optional `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL`, `BOT_NAME`, `BOT_SERVER_NAME`, `BOT_PERSONA`).
+   - Match permissions to the container user (`sudo chown -R 999:999 data && chmod 600 data/.env data/config.json`).
 
 3. **Launch RayoBotTT + PO Token Provider**:
    ```bash
