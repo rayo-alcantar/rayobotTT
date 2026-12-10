@@ -2,13 +2,11 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-import time
 from typing import Optional, TYPE_CHECKING
-from queue import Empty
 
 from bot.commands.command import Command
 from bot.player.enums import State
-from bot import app_vars, errors
+from bot import errors
 
 if TYPE_CHECKING:
     from bot.TeamTalk.structs import User
@@ -74,6 +72,7 @@ class ChangeLanguageCommand(Command):
             try:
                 self.translator.set_locale(arg)
                 self.config.general.language = arg
+                self.config_manager.save()
                 self.ttclient.change_status_text("")
                 return self.translator.translate("The language has been changed")
             except errors.LocaleNotFoundError:
@@ -144,26 +143,14 @@ class JoinChannelCommand(Command):
             cmd = self.ttclient.join_channel(channel, password)
         except ValueError:
             return self.translator.translate("This channel does not exist")
-        while True:
-            try:
-                event = self.ttclient.event_success_queue.get_nowait()
-                if event.source == cmd:
-                    break
-                else:
-                    self.ttclient.event_success_queue.put(event)
-            except Empty:
-                pass
-            try:
-                error = self.ttclient.errors_queue.get_nowait()
-                if error.command_id == cmd:
-                    return self.translator.translate(
-                        "Error joining channel: {error}".format(error=error.message)
-                    )
-                else:
-                    self.ttclient.errors_queue.put(error)
-            except Empty:
-                pass
-            time.sleep(app_vars.loop_timeout)
+        result = self.ttclient.wait_for_command_result(cmd, timeout=10.0)
+        if result is None:
+            return self.translator.translate("Timed out while joining channel")
+        if hasattr(result, "command_id"):
+            return self.translator.translate(
+                "Error joining channel: {error}".format(error=result.message)
+            )
+        return None
 
 
 """ class TaskSchedulerCommand(Command):

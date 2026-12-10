@@ -1,8 +1,7 @@
 from __future__ import annotations
 from enum import Enum
 import logging
-import sys
-from typing import TYPE_CHECKING, Union
+from typing import TYPE_CHECKING, List, Optional, Union
 
 if TYPE_CHECKING:
     from bot import Bot
@@ -27,25 +26,23 @@ class SoundDeviceManager:
         self.input_device_index = self.config.sound_devices.input_device
         self.player = bot.player
         self.ttclient = bot.ttclient
-        self.output_devices = self.player.get_output_devices()
-        self.input_devices = self.ttclient.get_input_devices()
+        self._output_devices: Optional[List[SoundDevice]] = None
+        self._input_devices: Optional[List[SoundDevice]] = None
+
+    @property
+    def output_devices(self) -> List[SoundDevice]:
+        if self._output_devices is None:
+            self._output_devices = self.player.get_output_devices()
+        return self._output_devices
+
+    @property
+    def input_devices(self) -> List[SoundDevice]:
+        if self._input_devices is None:
+            self._input_devices = self.ttclient.get_input_devices()
+        return self._input_devices
 
     def initialize(self) -> None:
         logging.debug("Initializing sound devices")
-        try:
-            self.player.set_output_device(
-                str(self.output_devices[self.output_device_index].id)
-            )
-        except IndexError:
-            error = "Incorrect output device index: " + str(self.output_device_index)
-            logging.error(error)
-            sys.exit(error)
-        try:
-            self.ttclient.set_input_device(
-                int(self.input_devices[self.input_device_index].id)
-            )
-        except IndexError:
-            error = "Incorrect input device index: " + str(self.input_device_index)
-            logging.error(error)
-            sys.exit(error)
+        self.player.configure_output_device_index(self.output_device_index)
+        self.ttclient.configure_input_device_index(self.input_device_index)
         logging.debug("Sound devices initialized")

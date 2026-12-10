@@ -31,6 +31,7 @@ class Bot:
         config_file_name: Optional[str],
         cache_file_name: Optional[str] = None,
         log_file_name: Optional[str] = None,
+        enable_cache: bool = True,
     ) -> None:
         try:
             self.config_manager = config.ConfigManager(config_file_name)
@@ -48,22 +49,25 @@ class Bot:
             )
         self.config = self.config_manager.config
         self.translator = translator.Translator(self.config.general.language)
-        try:
-            if cache_file_name:
-                self.cache_manager = cache.CacheManager(cache_file_name)
-            else:
-                cache_file_name = self.config.general.cache_file_name
-                if not os.path.isdir(
-                    os.path.join(*os.path.split(cache_file_name)[0:-1])
-                ):
-                    cache_file_name = os.path.join(
-                        self.config_manager.config_dir, cache_file_name
-                    )
-                self.cache_manager = cache.CacheManager(cache_file_name)
-        except PermissionError:
-            sys.exit(
-                "The cache file cannot be accessed due to a permission error or is already used by another instance of the bot"
-            )
+        if enable_cache:
+            try:
+                if cache_file_name:
+                    self.cache_manager = cache.CacheManager(cache_file_name)
+                else:
+                    cache_file_name = self.config.general.cache_file_name
+                    if not os.path.isdir(
+                        os.path.join(*os.path.split(cache_file_name)[0:-1])
+                    ):
+                        cache_file_name = os.path.join(
+                            self.config_manager.config_dir, cache_file_name
+                        )
+                    self.cache_manager = cache.CacheManager(cache_file_name)
+            except PermissionError:
+                sys.exit(
+                    "The cache file cannot be accessed due to a permission error or is already used by another instance of the bot"
+                )
+        else:
+            self.cache_manager = cache.NoopCacheManager()
         self.cache = self.cache_manager.cache
         self.log_file_name = log_file_name
         self.player = player.Player(self)
@@ -86,6 +90,7 @@ class Bot:
 
     def run(self):
         logging.debug("Starting")
+        self._close = False
         self.player.run()
         self.tt_player_connector.start()
         self.command_processor.run()
@@ -101,10 +106,9 @@ class Bot:
         for command in self.config.general.start_commands:
             message = Message(text=command, user=startup_context_user, channel=self.ttclient.channel, type=MessageType.User)
             self.command_processor(message)
-        self._close = False
         while not self._close:
             try:
-                message = self.ttclient.message_queue.get_nowait()
+                message = self.ttclient.message_queue.get(timeout=0.2)
                 logging.info(
                     "New message {text} from {username}".format(
                         text=message.text, username=message.user.username
@@ -112,15 +116,16 @@ class Bot:
                 )
                 self.command_processor(message)
             except queue.Empty:
-                pass
-            time.sleep(app_vars.loop_timeout)
+                continue
 
     def close(self) -> None:
         logging.debug("Closing bot")
+        self._close = True
+        self.command_processor.close()
+        self.tt_player_connector.close()
         self.player.close()
         self.ttclient.close()
-        self.tt_player_connector.close()
+        self.tt_player_connector.join(timeout=1.0)
         self.config_manager.close()
         self.cache_manager.close()
-        self._close = True
         logging.info("Bot closed")

@@ -1,11 +1,9 @@
 from __future__ import annotations
 import logging
-from threading import Thread
-import time
+from threading import Event, Thread
 from typing import TYPE_CHECKING
 
 from bot.player import State
-from bot import app_vars
 
 if TYPE_CHECKING:
     from bot import Bot
@@ -18,13 +16,16 @@ class TTPlayerConnector(Thread):
         self.player = bot.player
         self.ttclient = bot.ttclient
         self.translator = bot.translator
+        self._stop_event = Event()
 
     def run(self):
         last_player_state = State.Stopped
         last_track_meta = {"name": None, "url": None}
-        self._close = False
-        while not self._close:
+        while not self._stop_event.is_set():
             try:
+                if self.player.state == State.Stopped and last_player_state == State.Stopped:
+                    self._stop_event.wait(0.5)
+                    continue
                 if self.player.state != last_player_state:
                     last_player_state = self.player.state
                     if self.player.state == State.Playing:
@@ -69,10 +70,10 @@ class TTPlayerConnector(Thread):
                             state=self.ttclient.status.split(":")[0],
                             name=self.player.track.name,
                         )
-                    )
+                        )
             except Exception:
                 logging.error("", exc_info=True)
-            time.sleep(app_vars.loop_timeout)
+            self._stop_event.wait(0.5)
 
     def close(self):
-        self._close = True
+        self._stop_event.set()

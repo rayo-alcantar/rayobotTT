@@ -12,9 +12,15 @@ import portalocker
 config_data_type = Dict[str, Any]
 
 
+def _model_dump(model: ConfigModel) -> config_data_type:
+    if hasattr(model, "model_dump"):
+        return model.model_dump()
+    return model.dict()
+
+
 def save_default_file() -> None:
     with open(utils.get_abs_path("config_default.json"), "w") as f:
-        json.dump(ConfigModel().dict(), f, indent=4, ensure_ascii=False)
+        json.dump(_model_dump(ConfigModel()), f, indent=4, ensure_ascii=False)
 
 
 class ConfigManager:
@@ -61,5 +67,5 @@ class ConfigManager:
 
     def save(self):
         self.file_locker.release()
-        self._dump(self.config.dict())
+        self._dump(_model_dump(self.config))
         self.file_locker.acquire()

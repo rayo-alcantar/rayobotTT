@@ -15,7 +15,7 @@ def migrate(
     config_data: config_data_type,
 ) -> config_data_type:
     if "config_version" not in config_data:
-        update_version(config_data, 0)
+        config_data = update_version(config_data, 0)
     elif (
         not isinstance(config_data["config_version"], int)
         or config_data["config_version"] > config_manager.version

@@ -26,6 +26,7 @@ class Track:
     ) -> None:
         self.service = service
         self.url = url
+        self._source_url = url
         self.name = name
         self.format = format
         self.extra_info = extra_info
@@ -63,6 +64,8 @@ class Track:
 
     @url.setter
     def url(self, value: str) -> None:
+        if not getattr(self, "_source_url", None):
+            self._source_url = value
         self._url = value
 
     @property

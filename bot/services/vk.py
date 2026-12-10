@@ -6,13 +6,13 @@ from urllib.parse import urlparse
 if TYPE_CHECKING:
     from bot import Bot
 
-import mpv
 import requests
 import vk_api
 
 from bot.config.models import VkModel
 from bot.player.track import Track
 from bot.services import Service as _Service
+from bot.player.enums import TrackType
 from bot import errors
 
 
@@ -40,6 +40,8 @@ class VkService(_Service):
         if ".m3u8" not in track.url:
             super().download(track, file_path)
             return
+        import mpv
+
         _mpv = mpv.MPV(
             **{
                 "demuxer_lavf_o": "http_persistent=false",
@@ -80,6 +82,30 @@ class VkService(_Service):
         extra_info: Optional[Dict[str, Any]] = None,
         process: bool = False,
     ) -> List[Track]:
+        if process and extra_info:
+            try:
+                owner_id = extra_info["owner_id"]
+                audio_id = extra_info["audio_id"]
+                access_key = extra_info.get("access_key")
+                audio_id_str = f"{owner_id}_{audio_id}"
+                if access_key:
+                    audio_id_str = f"{audio_id_str}_{access_key}"
+                audios = self.api.audio.getById(audios=[audio_id_str])
+                if not audios:
+                    raise errors.ServiceError()
+                audio = audios[0]
+                if "url" not in audio or not audio["url"]:
+                    raise errors.ServiceError()
+                return [
+                    Track(
+                        service=self.name,
+                        url=audio["url"],
+                        name="{} - {}".format(audio["artist"], audio["title"]),
+                        format=self.format,
+                    )
+                ]
+            except Exception:
+                raise errors.ServiceError()
         parsed_url = urlparse(url)
         path = parsed_url.path[1::]
         if path.startswith("video-"):
@@ -110,9 +136,12 @@ class VkService(_Service):
                         continue
                     track = Track(
                         service=self.name,
-                        url=audio["url"],
-                        name="{} - {}".format(audio["artist"], audio["title"]),
-                        format=self.format,
+                        type=TrackType.Dynamic,
+                        extra_info={
+                            "owner_id": audio.get("owner_id"),
+                            "audio_id": audio.get("id"),
+                            "access_key": audio.get("access_key"),
+                        },
                     )
                     tracks.append(track)
                 if tracks:
@@ -135,9 +164,12 @@ class VkService(_Service):
                     continue
                 track = Track(
                     service=self.name,
-                    url=track["url"],
-                    name="{} - {}".format(track["artist"], track["title"]),
-                    format=self.format,
+                    type=TrackType.Dynamic,
+                    extra_info={
+                        "owner_id": track.get("owner_id"),
+                        "audio_id": track.get("id"),
+                        "access_key": track.get("access_key"),
+                    },
                 )
                 tracks.append(track)
             if tracks:

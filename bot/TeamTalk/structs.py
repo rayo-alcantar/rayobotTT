@@ -1,8 +1,36 @@
+import os
+import sys
+from contextlib import contextmanager
 from enum import Enum, Flag
 
-import TeamTalkPy
 
-major, minor, patch, build = TeamTalkPy.ttstr(TeamTalkPy.getVersion()).split(".")
+@contextmanager
+def _silence_native_stderr():
+    if os.name == "nt":
+        yield
+        return
+    saved_stderr = os.dup(2)
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    try:
+        try:
+            sys.stderr.flush()
+        except Exception:
+            pass
+        os.dup2(devnull, 2)
+        yield
+    finally:
+        os.dup2(saved_stderr, 2)
+        os.close(saved_stderr)
+        os.close(devnull)
+
+
+with _silence_native_stderr():
+    import TeamTalkPy
+
+major, minor, patch, build = (
+    int(part) for part in TeamTalkPy.ttstr(TeamTalkPy.getVersion()).split(".")
+)
+TT_SDK_15_PLUS = (major, minor) >= (5, 15)
 
 
 class State(Enum):
@@ -31,7 +59,7 @@ class Flags(Flag):
     CONNECTED = TeamTalkPy.ClientFlags.CLIENT_CONNECTED
     CONNECTION = TeamTalkPy.ClientFlags.CLIENT_CONNECTION = (
         TeamTalkPy.ClientFlags.CLIENT_CONNECTING
-        or TeamTalkPy.ClientFlags.CLIENT_CONNECTED
+        | TeamTalkPy.ClientFlags.CLIENT_CONNECTED
     )
     AUTHORIZED = TeamTalkPy.ClientFlags.CLIENT_AUTHORIZED
     STREAM_AUDIO = TeamTalkPy.ClientFlags.CLIENT_STREAM_AUDIO
@@ -174,7 +202,7 @@ class UserRightPre15(Flag):
     ViewHiddenChannels = TeamTalkPy.UserRight.USERRIGHT_VIEW_HIDDEN_CHANNELS
 
 
-if major == "5" and minor >= "15":
+if TT_SDK_15_PLUS:
     class UserRight15(Flag):
         Null = TeamTalkPy.UserRight.USERRIGHT_NONE
         MultiLogin = TeamTalkPy.UserRight.USERRIGHT_MULTI_LOGIN
@@ -203,41 +231,6 @@ if major == "5" and minor >= "15":
         textMessageUser = TeamTalkPy.UserRight.USERRIGHT_TEXTMESSAGE_USER
         textMessageChannel = TeamTalkPy.UserRight.USERRIGHT_TEXTMESSAGE_CHANNEL
 
-    UserRight = UserRight15
-else:
-    UserRight = UserRightPre15
-
-
-class UserRight15(Flag):
-    Null = TeamTalkPy.UserRight.USERRIGHT_NONE
-    MultiLogin = TeamTalkPy.UserRight.USERRIGHT_MULTI_LOGIN
-    ViewAllUsers = TeamTalkPy.UserRight.USERRIGHT_VIEW_ALL_USERS
-    CreateTemporaryChannel = TeamTalkPy.UserRight.USERRIGHT_CREATE_TEMPORARY_CHANNEL
-    ModifyChannels = TeamTalkPy.UserRight.USERRIGHT_MODIFY_CHANNELS
-    BroadcastTextMessage = TeamTalkPy.UserRight.USERRIGHT_TEXTMESSAGE_BROADCAST
-    KickUsers = TeamTalkPy.UserRight.USERRIGHT_KICK_USERS
-    BanUsers = TeamTalkPy.UserRight.USERRIGHT_BAN_USERS
-    MoveUsers = TeamTalkPy.UserRight.USERRIGHT_MOVE_USERS
-    OperatorEnable = TeamTalkPy.UserRight.USERRIGHT_OPERATOR_ENABLE
-    UploadFiles = TeamTalkPy.UserRight.USERRIGHT_UPLOAD_FILES
-    DownloadFiles = TeamTalkPy.UserRight.USERRIGHT_DOWNLOAD_FILES
-    UpdateServerProperties = TeamTalkPy.UserRight.USERRIGHT_UPDATE_SERVERPROPERTIES
-    TransmitVoice = TeamTalkPy.UserRight.USERRIGHT_TRANSMIT_VOICE
-    TransmitVideoCapture = TeamTalkPy.UserRight.USERRIGHT_TRANSMIT_VIDEOCAPTURE
-    TransmitDesktop = TeamTalkPy.UserRight.USERRIGHT_TRANSMIT_DESKTOP
-    TransmitDesktopInput = TeamTalkPy.UserRight.USERRIGHT_TRANSMIT_DESKTOPINPUT
-    TransmitMediaFileAudio = TeamTalkPy.UserRight.USERRIGHT_TRANSMIT_MEDIAFILE_AUDIO
-    TransmitMediaFileVideo = TeamTalkPy.UserRight.USERRIGHT_TRANSMIT_MEDIAFILE_VIDEO
-    TransmitMediaFile = TeamTalkPy.UserRight.USERRIGHT_TRANSMIT_MEDIAFILE
-    LockedNickname = TeamTalkPy.UserRight.USERRIGHT_LOCKED_NICKNAME
-    LockedStatus = TeamTalkPy.UserRight.USERRIGHT_LOCKED_STATUS
-    RecordVoice = TeamTalkPy.UserRight.USERRIGHT_RECORD_VOICE
-    ViewHiddenChannels = TeamTalkPy.UserRight.USERRIGHT_VIEW_HIDDEN_CHANNELS
-    textMessageUser = TeamTalkPy.UserRight.USERRIGHT_TEXTMESSAGE_USER
-    textMessageChannel = TeamTalkPy.UserRight.USERRIGHT_TEXTMESSAGE_CHANNEL
-
-
-if major == "5" and minor >= "15":
     UserRight = UserRight15
 else:
     UserRight = UserRightPre15
@@ -325,6 +318,7 @@ class File:
 class EventType(Enum):
     NONE = TeamTalkPy.ClientEvent.CLIENTEVENT_NONE
     CON_SUCCESS = TeamTalkPy.ClientEvent.CLIENTEVENT_CON_SUCCESS
+    CON_CRYPT_ERROR = TeamTalkPy.ClientEvent.CLIENTEVENT_CON_CRYPT_ERROR
     CON_FAILED = TeamTalkPy.ClientEvent.CLIENTEVENT_CON_FAILED
     CON_LOST = TeamTalkPy.ClientEvent.CLIENTEVENT_CON_LOST
     CON_MAX_PAYLOAD_UPDATED = TeamTalkPy.ClientEvent.CLIENTEVENT_CON_MAX_PAYLOAD_UPDATED
