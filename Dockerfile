@@ -32,4 +32,4 @@ RUN python3 tools/ttsdk_downloader.py && \
     python3 tools/compile_locales.py && \
     chmod +x ./RayoBotTT.sh
 
-CMD ["sh", "-c", "rm -rf /tmp/* && pulseaudio --daemon --exit-idle-time=-1 >/tmp/rayobot-pulseaudio.stdout 2>/tmp/rayobot-pulseaudio.stderr || { cat /tmp/rayobot-pulseaudio.stderr; exit 1; } && sleep 2 && ./RayoBotTT.sh -c data/config.json --cache data/RayoBotTTCache.dat --log data/RayoBotTT.log"]
+CMD ["sh", "-c", "rm -rf /tmp/pulse-* /tmp/rayobot-pulseaudio.* 2>/dev/null || true; pulseaudio --daemon --exit-idle-time=-1 >/tmp/rayobot-pulseaudio.stdout 2>/tmp/rayobot-pulseaudio.stderr || { cat /tmp/rayobot-pulseaudio.stderr; exit 1; }; sleep 2; exec ./RayoBotTT.sh -c data/config.json --cache data/RayoBotTTCache.dat --log data/RayoBotTT.log"]
