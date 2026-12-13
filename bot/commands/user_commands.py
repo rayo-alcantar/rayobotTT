@@ -583,6 +583,11 @@ class GeminiCommand(Command):
             self.command_processor.gemini_client.clear_history(user_key)
             return self.translator.translate("Gemini conversation history cleared")
         is_admin = bool(user.is_admin or user.type == UserType.Admin)
+        user_gender = self.command_processor.ai_toolbox._resolve_user_gender(
+            int(getattr(user, "id", 0) or 0),
+            getattr(user, "username", "") or "",
+            getattr(user, "gender", 0),
+        )
         self.ttclient.send_message(self.translator.translate("Thinking..."), user)
         try:
             return self.command_processor.gemini_client.ask(
@@ -591,6 +596,7 @@ class GeminiCommand(Command):
                 user=user,
                 is_admin=is_admin,
                 toolbox=self.command_processor.ai_toolbox,
+                user_gender=user_gender,
             )
         except GeminiError as exc:
             return str(exc)

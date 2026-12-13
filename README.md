@@ -10,6 +10,12 @@ Based on [TTMediaBot](https://github.com/gumerov-amir/TTMediaBot) (MIT License),
   - Talk naturally in private TeamTalk messages (`"play the song that goes..."`, `"who is online?"`, `"turn volume down to 30"`) or use explicit `g <question>` (`g reset` clears per-user conversation memory).
   - Combines **Google Search grounding** with real **Function Calling** (`include_server_side_tool_invocations`), so users can describe a song by lyrics or clues, have the bot look it up online, and start playing it immediately.
   - All classic single-letter TeamTalk commands (`p`, `s`, `v`, `n`, `b`, `h`, `f`, `r`, `m`, etc.) remain intact.
+- **Selective Channel Chat Mode (OFF by default)**:
+  - Toggleable via admin command `chat on` / `chat off` (`chat smart`, `chat mentions`, `chat status`) or natural-language admin instruction (`configure_channel_chat`).
+  - Supports `"smart"` mode (responds to direct name/alias mentions, active follow-ups, or open questions while staying `[SILENT]` during private banter or filler noise) and `"mentions_only"` mode, with per-channel cooldowns and optional channel allowlists.
+- **OpenClaw-Style Persistent Memory Harness (`data/memory/`)**:
+  - Stores self-editable Markdown files (`SOUL.md`, `IDENTITY.md`, `MEMORY.md`, `IDEAS.md`, `users/<username>.md`, and `journal/YYYY-MM-DD.md`) with atomic writes, automatic `.history/` backups on core edits, keyword search, and secret redaction.
+  - Supports gender-accurate welcome greetings (`welcome_ai_enabled` + varied fallback pools) using live post-login status verification and per-user locked gender overrides.
 - **Role-Based Server & Admin Powers**:
   - **Standard users**: play/search YouTube, play direct stream URLs, control playback/volume/speed/mode, view recents/favorites, and list channels and connected users.
   - **Admins only**: move users (or move the bot itself into any channel—even password-protected channels—using admin `doMoveUser`), kick users, send channel/user/server-wide broadcasts, toggle automatic role- and gender-aware welcome greetings (`ai_settings.json`), inspect recent bot logs, check host system metrics, and run Python 3 in an isolated subprocess (`python3 -I` with `.env` secrets stripped).
@@ -92,13 +98,13 @@ For a full walkthrough covering firewall/ports, permissions, TLS, verification, 
 
 - **Natural language (direct message)**: just message the bot normally (e.g., `"play the Luis Miguel song that says no culpes a la noche"`, `"who is in the server?"`, `"move alice to /Music"`, `"turn off welcome greetings"`, `"check the last 20 log lines"`).
 - **`g <question>` / `g reset`**: explicit Gemini prompt or reset per-user conversation memory.
-- **Classic commands**: `h` (help), `a` (about), `p [query]` (play/pause), `u <url>` (play URL), `s` (stop), `n` / `b` (next/previous), `v [0-100]` (volume), `sp [speed]`, `sb` / `sf` (seek), `m [mode]` (playback mode), `f` (favorites), `r` (recents), `sv` (service), `dl` (upload track).
+- **Classic commands**: `h` (help), `a` (about), `p [query]` (play/pause), `u <url>` (play URL), `s` (stop), `n` / `b` (next/previous), `v [0-100]` (volume), `sp [speed]`, `sb` / `sf` (seek), `m [mode]` (playback mode), `f` (favorites), `r` (recents), `sv` (service), `dl` (upload track), and admin `chat [on|off|smart|mentions|status]`.
 
 ## Security & Privacy Model
 
-- **Admin isolation**: Server-control, log, system-status, and Python tools are omitted from Gemini tool declarations and rejected with `Permission denied` at execution time for non-admin users.
+- **Admin isolation**: Server-control, channel-chat configuration, core memory editing (`memory_edit_core`), log, system-status, and Python tools are omitted from Gemini tool declarations and rejected with `Permission denied` at execution time for non-admin users.
 - **Isolated Python execution**: `run_python` runs `python3 -I -c ...` in `/tmp` with a sanitized environment (`GEMINI_API_KEY` stripped) and automatic output redaction.
-- **Secrets outside image**: `.env`, `config.json`, `cookies.txt`, and `ai_settings.json` live in the mounted `data/` directory and are excluded from git and Docker images.
+- **Secrets outside image**: `.env`, `config.json`, `cookies.txt`, `ai_settings.json`, and `memory/` live in the mounted `data/` directory and are excluded from git and Docker images.
 
 ## Running Tests
 

@@ -100,6 +100,7 @@ Run these checks from `/opt/rayobotTT` to confirm everything is healthy:
   ```
   You should see `Started` without tracebacks.
 - [ ] **Live TeamTalk test**: send `h` (classic help) and a natural-language private message (for example, `"who is online?"` or `"play <song name>"`) to the bot in TeamTalk.
+- [ ] **Optional Channel Chat & Persistent Memory**: Channel Chat starts **OFF** by default in `data/ai_settings.json`. Admins can toggle it anytime via `chat on` / `chat off` (or `chat smart` / `chat mentions`) or via natural-language admin message, and customize `data/memory/SOUL.md`, `IDENTITY.md`, `MEMORY.md`, `IDEAS.md`, and `users/<username>.md`.
 
 ## Maintenance & Troubleshooting
 

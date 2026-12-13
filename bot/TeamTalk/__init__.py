@@ -594,7 +594,11 @@ class TeamTalk:
     def close_input_device(self) -> None:
         if not self._input_device_initialized:
             return
-        if self.tt.closeSoundInputDevice():
+        close_fn = getattr(self.tt, "closeSoundInputDevice", None)
+        if callable(close_fn):
+            if close_fn():
+                self._input_device_initialized = False
+        else:
             self._input_device_initialized = False
 
     def enable_voice_transmission(self) -> None:

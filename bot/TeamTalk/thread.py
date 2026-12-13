@@ -52,6 +52,23 @@ class TeamTalkThread(Thread):
             ):
                 self.ttclient.message_queue.put(event.message)
             elif (
+                event.event_type == EventType.USER_TEXT_MESSAGE
+                and event.message.type == MessageType.Channel
+                and self.ttclient.state == State.CONNECTED
+            ):
+                try:
+                    self.bot.command_processor.handle_channel_message(event.message)
+                except Exception as exc:
+                    logging.error("Failed to dispatch channel chat message: %s", exc)
+            elif (
+                event.event_type == EventType.USER_UPDATE
+                and self.ttclient.state == State.CONNECTED
+            ):
+                try:
+                    self.bot.command_processor.ai_toolbox.handle_user_update(event.user)
+                except Exception as exc:
+                    logging.debug("Failed to process user update: %s", exc)
+            elif (
                 event.event_type == EventType.FILE_NEW
                 and event.file.username == self.config.username
                 and event.file.channel.id == self.ttclient.channel.id

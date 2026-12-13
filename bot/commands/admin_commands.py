@@ -370,3 +370,37 @@ class GetChannelIDCommand(Command):
 
     def __call__(self, arg: str, user: User) -> Optional[str]:
         return str(self.ttclient.channel.id)
+
+
+class ChannelChatCommand(Command):
+    @property
+    def help(self) -> str:
+        return self.translator.translate(
+            "on/off/smart/mentions/status Configures selective channel chat participation"
+        )
+
+    def __call__(self, arg: str, user: User) -> Optional[str]:
+        sub = arg.strip().lower()
+        toolbox = self.command_processor.ai_toolbox
+        if not sub or sub == "status":
+            res = toolbox.execute("configure_channel_chat", {}, user=user, is_admin=True)
+        elif sub == "on":
+            res = toolbox.execute("configure_channel_chat", {"enabled": True}, user=user, is_admin=True)
+        elif sub == "off":
+            res = toolbox.execute("configure_channel_chat", {"enabled": False}, user=user, is_admin=True)
+        elif sub == "smart":
+            res = toolbox.execute("configure_channel_chat", {"mode": "smart"}, user=user, is_admin=True)
+        elif sub in ("mentions", "mentions_only"):
+            res = toolbox.execute("configure_channel_chat", {"mode": "mentions_only"}, user=user, is_admin=True)
+        else:
+            raise errors.InvalidArgumentError()
+
+        if "error" in res:
+            return str(res["error"])
+        state = "ON" if res.get("channel_chat_enabled") else "OFF"
+        mode = res.get("channel_chat_mode", "smart")
+        aliases = ", ".join(res.get("channel_chat_aliases") or []) or "(default)"
+        return (
+            f"Channel chat: {state} | mode: {mode} | aliases: {aliases} | "
+            f"cooldown: {res.get('channel_chat_cooldown_sec')}s / {res.get('channel_chat_spontaneous_cooldown_sec')}s"
+        )

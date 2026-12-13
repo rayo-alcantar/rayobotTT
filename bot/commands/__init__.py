@@ -11,6 +11,8 @@ from bot.commands import admin_commands, user_commands
 from bot.commands.task_processor import TaskProcessor
 from bot.modules.gemini import GeminiClient
 from bot.modules.ai_tools import AIToolbox
+from bot.modules.channel_chat import ChannelChatManager
+from bot.modules.memory import MemoryStore
 
 re_command = re.compile("[a-z]+")
 re_arg_split = re.compile(r"(?<!\\)\|")
@@ -37,12 +39,22 @@ class CommandProcessor:
         self.ttclient = bot.ttclient
         self.translator = bot.translator
         self.locked = False
+        bot_name = self.config.teamtalk.nickname or app_vars.app_name
+        server_name = self.config.teamtalk.hostname or "the server"
+        self.memory_store = MemoryStore(self.config_manager.config_dir)
+        self.memory_store.ensure_initialized(
+            bot_name=bot_name,
+            server_name=server_name,
+            language=self.config.general.language,
+        )
         self.gemini_client = GeminiClient(
             self.config_manager.config_dir,
-            default_bot_name=self.config.teamtalk.nickname or app_vars.app_name,
-            default_server_name=self.config.teamtalk.hostname or "the server",
+            default_bot_name=bot_name,
+            default_server_name=server_name,
+            memory_store=self.memory_store,
         )
         self.ai_toolbox = AIToolbox(self)
+        self.channel_chat = ChannelChatManager(self)
         self.commands_dict = {
             "h": user_commands.HelpCommand,
             "a": user_commands.AboutCommand,
@@ -83,6 +95,7 @@ class CommandProcessor:
             "rs": admin_commands.RestartCommand,
             "q": admin_commands.QuitCommand,
             "gcid": admin_commands.GetChannelIDCommand,
+            "chat": admin_commands.ChannelChatCommand,
         }
 
     def run(self):
@@ -95,6 +108,10 @@ class CommandProcessor:
 
     def __call__(self, message: Message) -> None:
         self._executor.submit(self._run, message)
+
+    def handle_channel_message(self, message: Message) -> None:
+        """Schedule selective channel chat evaluation on the worker pool."""
+        self._executor.submit(self.channel_chat.handle_channel_message, message)
 
     def resolve_command(self, text: str, user: User) -> Tuple[str, Any, str]:
         stripped = text.strip()
