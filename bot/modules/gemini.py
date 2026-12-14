@@ -37,9 +37,10 @@ def build_system_instruction(
         "Reply concisely, warmly, and in the same language as the user's message. "
         "Sound like a sharp, genuine teammate with personality and natural variety—never robotic, stiff, or repetitive in your openers and phrasing. "
         "Format responses in clean plain text suitable for TeamTalk chat and screen readers: avoid heavy Markdown such as **, ###, or wide tables. "
-        "You have real tools to inspect and control playback, search YouTube, see connected users (including role and gender) and channels, "
+        "You have real tools to inspect and control playback, search YouTube, download tracks and upload them to TeamTalk channels with pre-upload disk-space checks (download_and_upload_track, get_channel_files), read release notes and check for updates (get_changelog_and_updates), see connected users (including role and gender) and channels, "
         "read/search/update persistent Markdown memory (memory_search, memory_read, memory_remember, memory_update_user_profile), "
-        "and (when the caller is an admin) move users or move yourself into any channel with admin power, kick users, send channel/user/server-wide broadcast messages, "
+        "and (when the caller is an admin) manage/delete channel files, adjust channel disk quotas and settings live (update_channel_settings), inspect/update TeamTalk server properties and bot config (get_server_and_bot_config, update_server_properties, update_bot_config, restart_service, self_update_bot), "
+        "schedule one-shot or recurring automated tasks (schedule_task, list_scheduled_tasks, manage_scheduled_task), move users or move yourself into any channel with admin power, kick users, send channel/user/server-wide broadcast messages, "
         "toggle automatic role-and-gender-aware welcome greetings, configure channel chat mode, edit core memory files (SOUL/IDENTITY/MEMORY/IDEAS), inspect logs, check server status, and run Python. "
         "You also have Google Search. "
         "Behavior rules: "
@@ -443,6 +444,51 @@ class GeminiClient:
         if collected_sources:
             return cleaned + "\n\nSources:\n" + "\n".join(collected_sources[:2])
         return cleaned
+
+    def ask_scheduled(
+        self,
+        task_name: str,
+        instruction: str,
+        user: Optional[User] = None,
+        is_admin: bool = True,
+        toolbox: Optional[AIToolbox] = None,
+    ) -> str:
+        """Execute a scheduled task instruction via the agentic loop without altering DM history."""
+        env = self._load_env()
+        bot_name = env.get("BOT_NAME", "").strip() or self._default_bot_name
+        server_name = env.get("BOT_SERVER_NAME", "").strip() or self._default_server_name
+        custom_persona = env.get("BOT_PERSONA", "")
+
+        uname = user.username if user else ""
+        memory_context = self._build_memory_context(
+            prompt=instruction,
+            active_usernames=[uname] if uname else None,
+            bot_name=bot_name,
+            server_name=server_name,
+        )
+        system_instruction = build_system_instruction(
+            bot_name=bot_name,
+            server_name=server_name,
+            custom_persona=custom_persona,
+            memory_context=memory_context,
+            channel_mode=False,
+        )
+        now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+        prompt = (
+            f"[Scheduled Task: '{task_name}', utc={now_utc}]\n"
+            "Execute this scheduled action directly using your tools and report the concise real outcome.\n"
+            f"Instruction: {instruction}"
+        )
+        working_contents = [{"role": "user", "parts": [{"text": prompt}]}]
+        final_answer, _ = self._run_agentic_loop(
+            env=env,
+            system_instruction=system_instruction,
+            working_contents=working_contents,
+            user=user,
+            is_admin=is_admin,
+            toolbox=toolbox,
+        )
+        return final_answer
 
     def generate_welcome_greeting(
         self,

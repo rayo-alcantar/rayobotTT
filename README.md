@@ -16,9 +16,9 @@ Based on [TTMediaBot](https://github.com/gumerov-amir/TTMediaBot) (MIT License),
 - **OpenClaw-Style Persistent Memory Harness (`data/memory/`)**:
   - Stores self-editable Markdown files (`SOUL.md`, `IDENTITY.md`, `MEMORY.md`, `IDEAS.md`, `users/<username>.md`, and `journal/YYYY-MM-DD.md`) with atomic writes, automatic `.history/` backups on core edits, keyword search, and secret redaction.
   - Supports gender-accurate welcome greetings (`welcome_ai_enabled` + varied fallback pools) using live post-login status verification and per-user locked gender overrides.
-- **Role-Based Server & Admin Powers**:
-  - **Standard users**: play/search YouTube, play direct stream URLs, control playback/volume/speed/mode, view recents/favorites, and list channels and connected users.
-  - **Admins only**: move users (or move the bot itself into any channel—even password-protected channels—using admin `doMoveUser`), kick users, send channel/user/server-wide broadcasts, toggle automatic role- and gender-aware welcome greetings (`ai_settings.json`), inspect recent bot logs, check host system metrics, and run Python 3 in an isolated subprocess (`python3 -I` with `.env` secrets stripped).
+- **Role-Based Server, Storage & Admin Powers**:
+  - **Standard users**: play/search YouTube, play direct stream URLs, control playback/volume/speed/mode, view recents/favorites, list channels and connected users, inspect channel file storage (`get_channel_files`), read release notes and check for updates (`CHANGELOG.md` / `get_changelog_and_updates`), and download/upload the current track or any requested song via `yt-dlp` (`download_and_upload_track`) with automatic pre-upload channel disk space checks.
+  - **Admins only**: move users (or move the bot itself into any channel—even password-protected channels—using admin `doMoveUser`), kick users, send channel/user/server-wide broadcasts, toggle welcome greetings and channel chat (`ai_settings.json`), delete channel files (`delete_channel_file`), resize channel disk quotas/settings live (`update_channel_settings`), inspect/update TeamTalk server properties and `config.json` (`update_server_properties`, `update_bot_config`), restart the bot (`restart_service`), schedule one-shot or recurring agentic tasks (`schedule_task` / `scheduled_tasks.json`), inspect recent bot logs, check host system metrics, and run Python 3 in an isolated subprocess (`python3 -I` with `.env` secrets stripped).
 - **Cookie-less YouTube Playback (`bgutil-ytdlp-pot-provider`)**:
   - Bundled `docker-compose.yml` runs `brainicism/bgutil-ytdlp-pot-provider:2.0.2-deno` alongside RayoBotTT and wires `RAYOBOT_YTDLP_POT_PROVIDER_URL` into `bot/services/yt.py` (`player_client=["mweb"]` when no cookie file is configured), avoiding manual browser cookie exports for public videos.
   - Optional `cookiefile_path` remains supported for age-restricted or private content.
@@ -98,13 +98,13 @@ For a full walkthrough covering firewall/ports, permissions, TLS, verification, 
 
 - **Natural language (direct message)**: just message the bot normally (e.g., `"play the Luis Miguel song that says no culpes a la noche"`, `"who is in the server?"`, `"move alice to /Music"`, `"turn off welcome greetings"`, `"check the last 20 log lines"`).
 - **`g <question>` / `g reset`**: explicit Gemini prompt or reset per-user conversation memory.
-- **Classic commands**: `h` (help), `a` (about), `p [query]` (play/pause), `u <url>` (play URL), `s` (stop), `n` / `b` (next/previous), `v [0-100]` (volume), `sp [speed]`, `sb` / `sf` (seek), `m [mode]` (playback mode), `f` (favorites), `r` (recents), `sv` (service), `dl` (upload track), and admin `chat [on|off|smart|mentions|status]`.
+- **Classic commands**: `h` (help), `a` (about), `p [query]` (play/pause), `u <url>` (play URL), `s` (stop), `n` / `b` (next/previous), `v [0-100]` (volume), `sp [speed]`, `sb` / `sf` (seek), `m [mode]` (playback mode), `f` (favorites), `r` (recents), `sv` (service), `dl` (upload track), plus admin `chat [on|off|smart|mentions|status]` and `sched [list|del ID|run ID|on ID|off ID]`.
 
 ## Security & Privacy Model
 
-- **Admin isolation**: Server-control, channel-chat configuration, core memory editing (`memory_edit_core`), log, system-status, and Python tools are omitted from Gemini tool declarations and rejected with `Permission denied` at execution time for non-admin users.
+- **Admin isolation**: Server-control, channel-chat configuration, file deletion, channel quota & server/bot config updates, service restart, task scheduling, core memory editing (`memory_edit_core`), log, system-status, and Python tools are omitted from Gemini tool declarations and rejected with `Permission denied` at execution time for non-admin users.
 - **Isolated Python execution**: `run_python` runs `python3 -I -c ...` in `/tmp` with a sanitized environment (`GEMINI_API_KEY` stripped) and automatic output redaction.
-- **Secrets outside image**: `.env`, `config.json`, `cookies.txt`, `ai_settings.json`, and `memory/` live in the mounted `data/` directory and are excluded from git and Docker images.
+- **Secrets outside image**: `.env`, `config.json`, `cookies.txt`, `ai_settings.json`, `scheduled_tasks.json`, and `memory/` live in the mounted `data/` directory and are excluded from git and Docker images.
 
 ## Running Tests
 

@@ -13,8 +13,9 @@ from bot.modules.gemini import GeminiClient
 from bot.modules.ai_tools import AIToolbox
 from bot.modules.channel_chat import ChannelChatManager
 from bot.modules.memory import MemoryStore
+from bot.modules.task_scheduler import TaskScheduler
 
-re_command = re.compile("[a-z]+")
+re_command = re.compile(r"[^\W\d_]+")
 re_arg_split = re.compile(r"(?<!\\)\|")
 
 if TYPE_CHECKING:
@@ -55,6 +56,7 @@ class CommandProcessor:
         )
         self.ai_toolbox = AIToolbox(self)
         self.channel_chat = ChannelChatManager(self)
+        self.task_scheduler = TaskScheduler(self)
         self.commands_dict = {
             "h": user_commands.HelpCommand,
             "a": user_commands.AboutCommand,
@@ -96,12 +98,16 @@ class CommandProcessor:
             "q": admin_commands.QuitCommand,
             "gcid": admin_commands.GetChannelIDCommand,
             "chat": admin_commands.ChannelChatCommand,
+            "sched": admin_commands.ScheduledTasksCommand,
         }
 
     def run(self):
         self.task_processor.start()
+        self.task_scheduler.start()
 
     def close(self) -> None:
+        self.task_scheduler.close()
+        self.task_scheduler.join(timeout=1.5)
         self.task_processor.close()
         self.task_processor.join(timeout=1.0)
         self._executor.shutdown(wait=False, cancel_futures=True)

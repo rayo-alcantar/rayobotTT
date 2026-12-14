@@ -548,10 +548,12 @@ class DownloadCommand(Command):
         )
 
     def __call__(self, arg: str, user: User) -> Optional[str]:
-        if not (
-            self.ttclient.user.user_account.rights & UserRight.UploadFiles
-            == UserRight.UploadFiles
-        ):
+        acct = self.ttclient.user.user_account
+        has_upload_right = (
+            acct.type == UserType.Admin
+            or (acct.rights & UserRight.UploadFiles == UserRight.UploadFiles)
+        )
+        if not has_upload_right:
             raise PermissionError(
                 self.translator.translate("Cannot upload file to channel")
             )

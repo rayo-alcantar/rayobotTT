@@ -404,3 +404,56 @@ class ChannelChatCommand(Command):
             f"Channel chat: {state} | mode: {mode} | aliases: {aliases} | "
             f"cooldown: {res.get('channel_chat_cooldown_sec')}s / {res.get('channel_chat_spontaneous_cooldown_sec')}s"
         )
+
+
+class ScheduledTasksCommand(Command):
+    @property
+    def help(self) -> str:
+        return self.translator.translate(
+            "list|del ID|run ID|on ID|off ID Manages persistent scheduled tasks"
+        )
+
+    def __call__(self, arg: str, user: User) -> Optional[str]:
+        parts = arg.strip().split()
+        toolbox = self.command_processor.ai_toolbox
+        if not parts or parts[0].lower() == "list":
+            res = toolbox.execute("list_scheduled_tasks", {}, user=user, is_admin=True)
+            if "error" in res:
+                return str(res["error"])
+            tasks = res.get("tasks") or []
+            if not tasks:
+                return "No scheduled tasks."
+            lines = []
+            for t in tasks:
+                state = "ON" if t.get("enabled") else "OFF"
+                lines.append(
+                    f"{t['id']} [{state}] {t['name']} ({t['schedule_type']}, next={t.get('next_run_utc')}, runs={t.get('run_count', 0)})"
+                )
+            return "\n".join(lines)
+
+        sub = parts[0].lower()
+        if len(parts) < 2:
+            raise errors.InvalidArgumentError()
+        task_id = parts[1].strip()
+        action_map = {
+            "del": "cancel",
+            "cancel": "cancel",
+            "rm": "cancel",
+            "run": "run_now",
+            "on": "enable",
+            "enable": "enable",
+            "off": "disable",
+            "disable": "disable",
+        }
+        action = action_map.get(sub)
+        if not action:
+            raise errors.InvalidArgumentError()
+        res = toolbox.execute(
+            "manage_scheduled_task",
+            {"task_id": task_id, "action": action},
+            user=user,
+            is_admin=True,
+        )
+        if "error" in res:
+            return str(res["error"])
+        return f"Task {task_id}: {res.get('status')}"

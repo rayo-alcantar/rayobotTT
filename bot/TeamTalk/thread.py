@@ -71,7 +71,6 @@ class TeamTalkThread(Thread):
             elif (
                 event.event_type == EventType.FILE_NEW
                 and event.file.username == self.config.username
-                and event.file.channel.id == self.ttclient.channel.id
             ):
                 self.ttclient.uploaded_files_queue.put(event.file)
             elif (

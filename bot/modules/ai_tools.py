@@ -1,20 +1,27 @@
 from __future__ import annotations
 
 from collections import deque
+from datetime import datetime, timezone
 import json
 import logging
 import os
 import random
 import re
+import shlex
 import shutil
 import subprocess
-from threading import Lock
+import sys
+import tempfile
+from threading import Lock, Timer
 import time
 from typing import Any, Deque, Dict, List, Optional, Tuple, TYPE_CHECKING
 
-from bot.TeamTalk.structs import User, UserType
+from bot import app_vars
+from bot.TeamTalk.structs import User, UserRight, UserType
 from bot.commands.task_processor import Task
-from bot.player.enums import Mode
+from bot.modules.media_downloader import InsufficientSpaceError, download_audio_ytdlp
+from bot.player.enums import Mode, State, TrackType
+import requests
 
 if TYPE_CHECKING:
     from bot.commands import CommandProcessor
@@ -28,6 +35,16 @@ ADMIN_ONLY_TOOLS = {
     "configure_welcome_greetings",
     "configure_channel_chat",
     "memory_edit_core",
+    "delete_channel_file",
+    "update_channel_settings",
+    "get_server_and_bot_config",
+    "update_server_properties",
+    "update_bot_config",
+    "restart_service",
+    "schedule_task",
+    "list_scheduled_tasks",
+    "manage_scheduled_task",
+    "self_update_bot",
     "get_bot_logs",
     "get_server_system_status",
     "run_python",
@@ -438,6 +455,62 @@ def get_tool_declarations(is_admin: bool) -> List[Dict[str, Any]]:
             "parameters": {"type": "object", "properties": {}},
         },
         {
+            "name": "get_channel_files",
+            "description": "List files and storage quota/usage/free space in a TeamTalk channel (defaults to the bot's current channel).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "target_channel": {
+                        "type": "string",
+                        "description": "Optional channel ID, path, or name. Omit to inspect the bot's current channel.",
+                    },
+                },
+            },
+        },
+        {
+            "name": "download_and_upload_track",
+            "description": "Download an audio track via yt-dlp (either the currently playing track when query_or_url is omitted, or a requested song name or URL) and upload it to the TeamTalk channel after verifying available channel disk space.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query_or_url": {
+                        "type": "string",
+                        "description": "Optional song name/artist or YouTube/media URL. Omit or leave empty to download the currently playing track.",
+                    },
+                    "target_channel": {
+                        "type": "string",
+                        "description": "Optional target channel (admins only; regular users upload to the bot's current channel).",
+                    },
+                    "audio_format": {
+                        "type": "string",
+                        "enum": ["m4a", "mp3", "best"],
+                        "description": "Audio format to download (default 'm4a').",
+                    },
+                    "auto_delete_after": {
+                        "type": "integer",
+                        "description": "Admin only: override auto-delete delay in seconds (0 keeps the file permanently).",
+                    },
+                },
+            },
+        },
+        {
+            "name": "get_changelog_and_updates",
+            "description": "Read the bot's local CHANGELOG.md release notes and optionally check the remote GitHub repository for newer versions or commits.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "check_remote": {
+                        "type": "boolean",
+                        "description": "Check GitHub for newer releases/commits (default true).",
+                    },
+                    "max_chars": {
+                        "type": "integer",
+                        "description": "Maximum changelog characters to return (300-5000, default 2500).",
+                    },
+                },
+            },
+        },
+        {
             "name": "memory_search",
             "description": "Search persistent Markdown memory (SOUL, IDENTITY, MEMORY, IDEAS, user profiles, and daily journals) by keyword.",
             "parameters": {
@@ -518,6 +591,177 @@ def get_tool_declarations(is_admin: bool) -> List[Dict[str, Any]]:
     if is_admin:
         decls.extend(
             [
+                {
+                    "name": "delete_channel_file",
+                    "description": "Admin only: Delete one or more uploaded files from a TeamTalk channel to manage or free storage space.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_query": {
+                                "type": "string",
+                                "description": "File ID or partial filename to delete.",
+                            },
+                            "target_channel": {
+                                "type": "string",
+                                "description": "Optional channel ID, path, or name (defaults to bot's current channel).",
+                            },
+                            "delete_all": {
+                                "type": "boolean",
+                                "description": "If true, delete all files in the channel (or all matching older_than_hours).",
+                            },
+                            "older_than_hours": {
+                                "type": "number",
+                                "description": "Optional age threshold in hours; only delete files older than this.",
+                            },
+                        },
+                    },
+                },
+                {
+                    "name": "update_channel_settings",
+                    "description": "Admin only: Modify a TeamTalk channel's disk quota (MB), topic, or max users live, and optionally persist the server config.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "target_channel": {
+                                "type": "string",
+                                "description": "Channel ID, path, or name (defaults to bot's current channel).",
+                            },
+                            "disk_quota_mb": {
+                                "type": "number",
+                                "description": "New channel disk quota in megabytes (e.g. 500 or 2048; 0 disables uploads).",
+                            },
+                            "topic": {"type": "string", "description": "Optional new channel topic."},
+                            "max_users": {"type": "integer", "description": "Optional max users limit for the channel."},
+                            "save_server_config": {
+                                "type": "boolean",
+                                "description": "Persist TeamTalk server config with doSaveConfig (default true).",
+                            },
+                        },
+                    },
+                },
+                {
+                    "name": "get_server_and_bot_config",
+                    "description": "Admin only: Inspect TeamTalk server properties, per-channel storage quotas/usage, non-secret bot config.json settings, and AI settings.",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+                {
+                    "name": "update_server_properties",
+                    "description": "Admin only: Update TeamTalk server properties (server name, MOTD, max users, auto_save, user timeout) live and optionally save server config.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "server_name": {"type": "string"},
+                            "motd": {"type": "string"},
+                            "max_users": {"type": "integer"},
+                            "auto_save": {"type": "boolean"},
+                            "user_timeout": {"type": "integer"},
+                            "save_server_config": {"type": "boolean"},
+                        },
+                    },
+                },
+                {
+                    "name": "update_bot_config",
+                    "description": "Admin only: Update non-secret bot configuration settings (delete_uploaded_files_after, send_channel_messages, default_volume, max_volume, language, start_channel) and save config.json.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "delete_uploaded_files_after": {
+                                "type": "integer",
+                                "description": "Seconds before auto-deleting uploaded files (0 disables auto-delete).",
+                            },
+                            "send_channel_messages": {"type": "boolean"},
+                            "default_volume": {"type": "integer"},
+                            "max_volume": {"type": "integer"},
+                            "language": {"type": "string"},
+                            "start_channel": {"type": "string"},
+                            "save": {"type": "boolean", "description": "Persist changes to config.json (default true)."},
+                        },
+                    },
+                },
+                {
+                    "name": "restart_service",
+                    "description": "Admin only: Restart the bot process gracefully ('bot') or trigger an external TeamTalk server restart command if configured ('tt_server').",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "target": {
+                                "type": "string",
+                                "enum": ["bot", "tt_server"],
+                                "description": "Target service to restart (default 'bot').",
+                            },
+                        },
+                    },
+                },
+                {
+                    "name": "schedule_task",
+                    "description": "Admin only: Schedule a one-shot delayed task or a recurring automated task (e.g. move to a channel in 2 minutes, check downloads every 24 hours, or run daily at HH:MM UTC).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string", "description": "Short task title."},
+                            "instruction": {
+                                "type": "string",
+                                "description": "Exact action instruction for the assistant to execute when the schedule fires.",
+                            },
+                            "delay_seconds": {
+                                "type": "integer",
+                                "description": "Run once after this many seconds (minimum 5), or delay first run of an interval task.",
+                            },
+                            "interval_seconds": {
+                                "type": "integer",
+                                "description": "Repeat every N seconds (minimum 60, e.g. 86400 for every 24 hours).",
+                            },
+                            "daily_time_utc": {
+                                "type": "string",
+                                "description": "Run daily at 'HH:MM' in UTC (24-hour format).",
+                            },
+                            "run_at_iso": {
+                                "type": "string",
+                                "description": "Run once at an ISO-8601 UTC timestamp.",
+                            },
+                            "notify_scope": {
+                                "type": "string",
+                                "enum": ["creator", "channel", "broadcast", "none"],
+                                "description": "Where to report the task result (default 'creator').",
+                            },
+                            "max_runs": {
+                                "type": "integer",
+                                "description": "Optional max executions for recurring tasks (0 = unlimited).",
+                            },
+                        },
+                        "required": ["name", "instruction"],
+                    },
+                },
+                {
+                    "name": "list_scheduled_tasks",
+                    "description": "Admin only: List all persistent scheduled tasks with next run time, status, and run count.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "include_disabled": {"type": "boolean"},
+                        },
+                    },
+                },
+                {
+                    "name": "manage_scheduled_task",
+                    "description": "Admin only: Cancel, enable, disable, or immediately run a scheduled task by ID.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "task_id": {"type": "string", "description": "Task ID (e.g. tsk_a1b2c3d4)."},
+                            "action": {
+                                "type": "string",
+                                "enum": ["cancel", "enable", "disable", "run_now"],
+                            },
+                        },
+                        "required": ["task_id", "action"],
+                    },
+                },
+                {
+                    "name": "self_update_bot",
+                    "description": "Admin only: Pull updates and restart if running from a clean git checkout or configured RAYOBOT_SELF_UPDATE_CMD, or report exact host Docker update commands.",
+                    "parameters": {"type": "object", "properties": {}},
+                },
                 {
                     "name": "memory_edit_core",
                     "description": "Admin only: Append to or replace core bot memory files ('soul', 'identity', 'memory', 'ideas') with automatic backup before replacement.",
@@ -1046,6 +1290,7 @@ class AIToolbox:
         for ch in raw_channels:
             cid = int(ch.nChannelID)
             path = _decode_tt(tt.getChannelPath(cid))
+            quota_bytes = int(getattr(ch, "nDiskQuota", 0) or 0)
             channels.append(
                 {
                     "id": cid,
@@ -1055,6 +1300,8 @@ class AIToolbox:
                     "topic": _decode_tt(ch.szTopic),
                     "has_password": bool(ch.bPassword),
                     "max_users": int(ch.nMaxUsers),
+                    "disk_quota_bytes": quota_bytes,
+                    "disk_quota_mb": round(quota_bytes / (1024 * 1024), 2),
                 }
             )
         return channels
@@ -1715,3 +1962,731 @@ class AIToolbox:
             return {"exit_code": proc.returncode, "stdout": stdout, "stderr": stderr}
         except subprocess.TimeoutExpired:
             return {"error": "Python execution timed out after 15 seconds."}
+
+    @staticmethod
+    def _encode_tt_field(current_val: Any, text: str) -> Any:
+        if isinstance(current_val, (bytes, bytearray)) or os.supports_bytes_environ:
+            return text.encode("utf-8")
+        return text
+
+    @staticmethod
+    def _parse_upload_time(upload_time_str: str) -> Optional[float]:
+        raw = (upload_time_str or "").strip()
+        if not raw:
+            return None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y/%m/%d %H:%M"):
+            try:
+                return datetime.strptime(raw, fmt).replace(tzinfo=timezone.utc).timestamp()
+            except ValueError:
+                continue
+        try:
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.timestamp()
+        except ValueError:
+            return None
+
+    def _get_channel_storage(self, channel_id: int) -> Dict[str, Any]:
+        tt = self.cp.ttclient.tt
+        ch = tt.getChannel(channel_id)
+        quota_bytes = max(0, int(getattr(ch, "nDiskQuota", 0) or 0))
+        path = _decode_tt(tt.getChannelPath(channel_id)) or _decode_tt(getattr(ch, "szName", "")) or "/"
+        raw_files = tt.getChannelFiles(channel_id) or []
+        files: List[Dict[str, Any]] = []
+        used_bytes = 0
+        for f in raw_files:
+            sz = max(0, int(getattr(f, "nFileSize", 0) or 0))
+            used_bytes += sz
+            files.append(
+                {
+                    "id": int(getattr(f, "nFileID", 0) or 0),
+                    "name": _decode_tt(getattr(f, "szFileName", "")),
+                    "size_bytes": sz,
+                    "size_mb": round(sz / (1024 * 1024), 2),
+                    "uploaded_by": _decode_tt(getattr(f, "szUsername", "")),
+                    "upload_time": _decode_tt(getattr(f, "szUploadTime", "")),
+                }
+            )
+        free_bytes = max(0, quota_bytes - used_bytes)
+        return {
+            "channel_id": channel_id,
+            "channel_path": path,
+            "quota_bytes": quota_bytes,
+            "quota_mb": round(quota_bytes / (1024 * 1024), 2),
+            "used_bytes": used_bytes,
+            "used_mb": round(used_bytes / (1024 * 1024), 2),
+            "free_bytes": free_bytes,
+            "free_mb": round(free_bytes / (1024 * 1024), 2),
+            "file_count": len(files),
+            "files": files,
+        }
+
+    def _bot_has_upload_permission(self) -> bool:
+        try:
+            me = self.cp.ttclient.user
+            acct = getattr(me, "user_account", None)
+            if acct is None:
+                return True
+            if getattr(acct, "type", None) == UserType.Admin:
+                return True
+            rights = getattr(acct, "rights", None)
+            if rights is None:
+                return True
+            return bool((rights & UserRight.UploadFiles) == UserRight.UploadFiles)
+        except Exception:
+            return True
+
+    def _resolve_target_channel_id(
+        self, target_channel: Optional[str], is_admin: bool
+    ) -> Tuple[Optional[int], Optional[Dict[str, Any]]]:
+        my_cid = int(self.cp.ttclient.tt.getMyChannelID())
+        cq = (target_channel or "").strip()
+        if not cq:
+            return my_cid, None
+        c, matches = self._resolve_channel(cq)
+        if not c:
+            return None, {"error": f"Could not uniquely match channel '{cq}'.", "matches": matches[:5]}
+        if not is_admin and int(c["id"]) != my_cid:
+            return None, {"error": "Permission denied: regular users can only target the bot's current channel."}
+        return int(c["id"]), None
+
+    def _tool_get_channel_files(
+        self, args: Dict[str, Any], is_admin: bool = False, **_: Any
+    ) -> Dict[str, Any]:
+        cid, err = self._resolve_target_channel_id(args.get("target_channel"), is_admin=True)
+        if err is not None or cid is None:
+            return err or {"error": "Channel not found."}
+        return self._get_channel_storage(cid)
+
+    def _tool_download_and_upload_track(
+        self, args: Dict[str, Any], is_admin: bool = False, **_: Any
+    ) -> Dict[str, Any]:
+        if not self._bot_has_upload_permission():
+            return {"error": "The bot account does not have TeamTalk file upload permission."}
+
+        cid, err = self._resolve_target_channel_id(args.get("target_channel"), is_admin=is_admin)
+        if err is not None or cid is None:
+            return err or {"error": "Channel not found."}
+
+        storage = self._get_channel_storage(cid)
+        if storage["quota_bytes"] <= 0 or storage["free_bytes"] <= 0:
+            return {
+                "error": (
+                    f"Insufficient storage space in channel '{storage['channel_path']}': "
+                    f"free={storage['free_mb']} MB, used={storage['used_mb']} MB, quota={storage['quota_mb']} MB."
+                ),
+                "channel": storage["channel_path"],
+                "quota_mb": storage["quota_mb"],
+                "used_mb": storage["used_mb"],
+                "free_mb": storage["free_mb"],
+                "file_count": storage["file_count"],
+                "files": storage["files"][:10],
+            }
+
+        query_or_url = str(args.get("query_or_url") or "").strip()
+        if not query_or_url:
+            player = getattr(self.cp, "player", None)
+            if player is None or getattr(player, "state", State.Stopped) == State.Stopped:
+                return {"error": "Nothing is currently playing. Specify a song name or URL to download."}
+            tr = player.track
+            if not tr:
+                return {"error": "No active track found. Specify a song name or URL to download."}
+            if getattr(tr, "type", None) == TrackType.Live:
+                return {"error": "Live streams cannot be downloaded."}
+            extra = getattr(tr, "extra_info", None) or {}
+            query_or_url = (
+                (extra.get("webpage_url") if isinstance(extra, dict) else "")
+                or getattr(tr, "_source_url", "")
+                or getattr(tr, "url", "")
+            ).strip()
+            if not query_or_url:
+                return {"error": "Active track has no downloadable source URL."}
+
+        audio_format = str(args.get("audio_format") or "m4a").strip().lower()
+        yt_cfg = getattr(getattr(self.cp.config, "services", None), "yt", None)
+        cookiefile_path = getattr(yt_cfg, "cookiefile_path", "") if yt_cfg else ""
+
+        if is_admin and args.get("auto_delete_after") is not None:
+            auto_delete = max(0, int(args["auto_delete_after"]))
+        else:
+            auto_delete = max(
+                0,
+                int(getattr(getattr(self.cp.config, "general", None), "delete_uploaded_files_after", 300)),
+            )
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            try:
+                dl_info = download_audio_ytdlp(
+                    query_or_url=query_or_url,
+                    output_dir=tmp_dir,
+                    cookiefile_path=cookiefile_path,
+                    audio_format=audio_format,
+                    max_filesize_bytes=storage["free_bytes"],
+                )
+            except InsufficientSpaceError as exc:
+                return {
+                    "error": str(exc),
+                    "channel": storage["channel_path"],
+                    "required_mb": round(exc.required_bytes / (1024 * 1024), 2),
+                    "free_mb": storage["free_mb"],
+                    "used_mb": storage["used_mb"],
+                    "quota_mb": storage["quota_mb"],
+                    "file_count": storage["file_count"],
+                    "files": storage["files"][:10],
+                }
+            except ValueError as exc:
+                return {"error": str(exc)}
+
+            cmd_id = self.cp.ttclient.send_file(cid, dl_info["file_path"])
+            if not cmd_id or cmd_id <= 0:
+                return {"error": "TeamTalk failed to start file upload."}
+            uploaded_file, tt_err = self.cp.ttclient.wait_for_upload_result(
+                cmd_id, dl_info["file_name"], timeout=90.0
+            )
+            if tt_err is not None:
+                return {
+                    "error": f"TeamTalk upload failed: {getattr(tt_err, 'message', tt_err)}",
+                    "channel": storage["channel_path"],
+                    "free_mb": storage["free_mb"],
+                    "quota_mb": storage["quota_mb"],
+                }
+            if uploaded_file is None:
+                return {"error": "Timed out waiting for TeamTalk file upload confirmation."}
+
+        if auto_delete > 0:
+            timer = Timer(
+                float(auto_delete),
+                self.cp.ttclient.delete_file,
+                args=(cid, uploaded_file.id),
+            )
+            timer.daemon = True
+            timer.start()
+
+        remaining_free_bytes = max(0, storage["free_bytes"] - dl_info["size_bytes"])
+        return {
+            "status": "uploaded",
+            "file_id": uploaded_file.id,
+            "file_name": uploaded_file.name,
+            "title": dl_info["title"],
+            "size_mb": round(dl_info["size_bytes"] / (1024 * 1024), 2),
+            "format": dl_info["ext"],
+            "channel": storage["channel_path"],
+            "auto_delete_after_sec": auto_delete,
+            "remaining_free_mb": round(remaining_free_bytes / (1024 * 1024), 2),
+        }
+
+    def _tool_delete_channel_file(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        cid, err = self._resolve_target_channel_id(args.get("target_channel"), is_admin=True)
+        if err is not None or cid is None:
+            return err or {"error": "Channel not found."}
+        storage = self._get_channel_storage(cid)
+        files = storage["files"]
+        if not files:
+            return {"status": "empty", "channel": storage["channel_path"], "deleted": [], "count": 0}
+
+        delete_all = bool(args.get("delete_all", False))
+        older_hours = args.get("older_than_hours")
+        file_query = str(args.get("file_query") or "").strip()
+
+        targets: List[Dict[str, Any]] = []
+        if older_hours is not None:
+            cutoff_ts = time.time() - (float(older_hours) * 3600.0)
+            for f in files:
+                up_ts = self._parse_upload_time(f.get("upload_time", ""))
+                if up_ts is not None and up_ts <= cutoff_ts:
+                    if not file_query or file_query.lower() in f["name"].lower() or file_query == str(f["id"]):
+                        targets.append(f)
+        elif delete_all:
+            targets = list(files)
+        elif file_query:
+            if file_query.isdigit():
+                fid = int(file_query)
+                targets = [f for f in files if f["id"] == fid]
+            if not targets:
+                q_low = file_query.lower()
+                exact = [f for f in files if f["name"].lower() == q_low]
+                targets = exact if exact else [f for f in files if q_low in f["name"].lower()]
+        else:
+            return {"error": "Provide file_query, older_than_hours, or delete_all=true."}
+
+        if not targets:
+            return {"error": "No matching files found to delete.", "channel": storage["channel_path"]}
+
+        deleted: List[Dict[str, Any]] = []
+        errors_list: List[str] = []
+        freed_bytes = 0
+        for f in targets:
+            cmd = self.cp.ttclient.delete_file(cid, f["id"])
+            res = self.cp.ttclient.wait_for_command_result(cmd, timeout=5.0)
+            if res is None:
+                errors_list.append(f"Timed out deleting '{f['name']}' (#{f['id']})")
+            elif hasattr(res, "command_id"):
+                errors_list.append(f"Error deleting '{f['name']}': {res.message}")
+            else:
+                deleted.append({"id": f["id"], "name": f["name"], "size_mb": f["size_mb"]})
+                freed_bytes += f["size_bytes"]
+
+        return {
+            "status": "deleted" if deleted else "failed",
+            "channel": storage["channel_path"],
+            "count": len(deleted),
+            "freed_mb": round(freed_bytes / (1024 * 1024), 2),
+            "deleted": deleted,
+            "errors": errors_list,
+        }
+
+    def _tool_update_channel_settings(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        cid, err = self._resolve_target_channel_id(args.get("target_channel"), is_admin=True)
+        if err is not None or cid is None:
+            return err or {"error": "Channel not found."}
+
+        tt = self.cp.ttclient.tt
+        ch = tt.getChannel(cid)
+        if args.get("disk_quota_mb") is not None:
+            mb = max(0.0, float(args["disk_quota_mb"]))
+            ch.nDiskQuota = int(round(mb * 1024 * 1024))
+        if args.get("topic") is not None:
+            ch.szTopic = self._encode_tt_field(getattr(ch, "szTopic", ""), str(args["topic"]))
+        if args.get("max_users") is not None:
+            ch.nMaxUsers = max(1, int(args["max_users"]))
+
+        cmd = tt.doUpdateChannel(ch)
+        if cmd <= 0:
+            return {"error": "TeamTalk failed to enqueue doUpdateChannel."}
+        res = self.cp.ttclient.wait_for_command_result(cmd, timeout=5.0)
+        if res is None:
+            return {"error": "Timed out waiting for channel update confirmation."}
+        if hasattr(res, "command_id"):
+            return {"error": f"TeamTalk error: {res.message}"}
+
+        save_server = bool(args.get("save_server_config", True))
+        config_saved = False
+        if save_server:
+            try:
+                save_cmd = tt.doSaveConfig()
+                if save_cmd > 0:
+                    sres = self.cp.ttclient.wait_for_command_result(save_cmd, timeout=5.0)
+                    config_saved = sres is not None and not hasattr(sres, "command_id")
+            except Exception:
+                config_saved = False
+
+        updated_storage = self._get_channel_storage(cid)
+        return {
+            "status": "updated",
+            "channel": updated_storage["channel_path"],
+            "disk_quota_mb": updated_storage["quota_mb"],
+            "free_mb": updated_storage["free_mb"],
+            "topic": _decode_tt(getattr(ch, "szTopic", "")),
+            "max_users": int(getattr(ch, "nMaxUsers", 0) or 0),
+            "config_saved": config_saved,
+        }
+
+    def _tool_get_server_and_bot_config(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        tt = self.cp.ttclient.tt
+        props = tt.getServerProperties()
+        channels_storage = [
+            self._get_channel_storage(c["id"]) for c in self._list_channels()
+        ]
+        cfg = self.cp.config
+        return {
+            "server_properties": {
+                "server_name": _decode_tt(getattr(props, "szServerName", "")),
+                "motd": _decode_tt(getattr(props, "szMOTDRaw", "") or getattr(props, "szMOTD", "")),
+                "max_users": int(getattr(props, "nMaxUsers", 0) or 0),
+                "auto_save": bool(getattr(props, "bAutoSave", False)),
+                "user_timeout": int(getattr(props, "nUserTimeout", 0) or 0),
+                "server_version": _decode_tt(getattr(props, "szServerVersion", "")),
+            },
+            "channels_storage": [
+                {
+                    "id": cs["channel_id"],
+                    "path": cs["channel_path"],
+                    "quota_mb": cs["quota_mb"],
+                    "used_mb": cs["used_mb"],
+                    "free_mb": cs["free_mb"],
+                    "file_count": cs["file_count"],
+                }
+                for cs in channels_storage
+            ],
+            "bot_config": {
+                "language": getattr(cfg.general, "language", "en"),
+                "send_channel_messages": bool(getattr(cfg.general, "send_channel_messages", True)),
+                "delete_uploaded_files_after": int(getattr(cfg.general, "delete_uploaded_files_after", 300)),
+                "default_volume": int(getattr(cfg.player, "default_volume", 50)),
+                "max_volume": int(getattr(cfg.player, "max_volume", 100)),
+                "start_channel": getattr(cfg.teamtalk, "channel", "/"),
+                "admins": list(getattr(cfg.teamtalk.users, "admins", [])),
+            },
+            "ai_settings": self._load_settings(),
+        }
+
+    def _tool_update_server_properties(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        tt = self.cp.ttclient.tt
+        props = tt.getServerProperties()
+        if args.get("server_name") is not None:
+            props.szServerName = self._encode_tt_field(
+                getattr(props, "szServerName", ""), str(args["server_name"])
+            )
+        if args.get("motd") is not None:
+            val = str(args["motd"])
+            if hasattr(props, "szMOTDRaw"):
+                props.szMOTDRaw = self._encode_tt_field(getattr(props, "szMOTDRaw", ""), val)
+            if hasattr(props, "szMOTD"):
+                props.szMOTD = self._encode_tt_field(getattr(props, "szMOTD", ""), val)
+        if args.get("max_users") is not None:
+            props.nMaxUsers = max(1, int(args["max_users"]))
+        if args.get("auto_save") is not None:
+            props.bAutoSave = 1 if bool(args["auto_save"]) else 0
+        if args.get("user_timeout") is not None:
+            props.nUserTimeout = max(10, int(args["user_timeout"]))
+
+        cmd = tt.doUpdateServer(props)
+        if cmd <= 0:
+            return {"error": "TeamTalk failed to enqueue doUpdateServer."}
+        res = self.cp.ttclient.wait_for_command_result(cmd, timeout=5.0)
+        if res is None:
+            return {"error": "Timed out waiting for server properties update."}
+        if hasattr(res, "command_id"):
+            return {"error": f"TeamTalk error: {res.message}"}
+
+        config_saved = False
+        if bool(args.get("save_server_config", True)):
+            try:
+                save_cmd = tt.doSaveConfig()
+                if save_cmd > 0:
+                    sres = self.cp.ttclient.wait_for_command_result(save_cmd, timeout=5.0)
+                    config_saved = sres is not None and not hasattr(sres, "command_id")
+            except Exception:
+                config_saved = False
+
+        return {
+            "status": "updated",
+            "server_name": _decode_tt(getattr(props, "szServerName", "")),
+            "max_users": int(getattr(props, "nMaxUsers", 0) or 0),
+            "auto_save": bool(getattr(props, "bAutoSave", False)),
+            "user_timeout": int(getattr(props, "nUserTimeout", 0) or 0),
+            "config_saved": config_saved,
+        }
+
+    def _tool_update_bot_config(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        cfg = self.cp.config
+        changed: Dict[str, Any] = {}
+        if args.get("delete_uploaded_files_after") is not None:
+            sec = max(0, int(args["delete_uploaded_files_after"]))
+            cfg.general.delete_uploaded_files_after = sec
+            changed["delete_uploaded_files_after"] = sec
+        if args.get("send_channel_messages") is not None:
+            flag = bool(args["send_channel_messages"])
+            cfg.general.send_channel_messages = flag
+            changed["send_channel_messages"] = flag
+        if args.get("default_volume") is not None:
+            dv = max(0, min(100, int(args["default_volume"])))
+            cfg.player.default_volume = dv
+            changed["default_volume"] = dv
+        if args.get("max_volume") is not None:
+            mv = max(1, min(100, int(args["max_volume"])))
+            cfg.player.max_volume = mv
+            changed["max_volume"] = mv
+        if args.get("language") is not None:
+            lang = str(args["language"]).strip()
+            if not lang:
+                return {"error": "language cannot be empty."}
+            self.cp.translator.set_locale(lang)
+            cfg.general.language = lang
+            changed["language"] = lang
+        if args.get("start_channel") is not None:
+            sc = str(args["start_channel"]).strip()
+            if sc:
+                cfg.teamtalk.channel = int(sc) if sc.isdigit() else sc
+                changed["start_channel"] = cfg.teamtalk.channel
+
+        saved = False
+        if bool(args.get("save", True)) and changed:
+            self.cp.config_manager.save()
+            saved = True
+        return {"status": "updated" if changed else "unchanged", "changes": changed, "saved": saved}
+
+    def _perform_bot_restart(self) -> None:
+        try:
+            self.cp.bot.close()
+        except Exception as exc:
+            logging.warning("Error during graceful bot close before restart: %s", exc)
+        args = sys.argv[:]
+        if sys.platform == "win32":
+            subprocess.Popen([sys.executable] + args)
+            os._exit(0)
+        os.execv(sys.executable, [sys.executable] + args)
+
+    def _tool_restart_service(self, args: Dict[str, Any], secrets: List[str], **_: Any) -> Dict[str, Any]:
+        target = str(args.get("target") or "bot").strip().lower()
+        if target not in ("bot", "tt_server"):
+            return {"error": "target must be 'bot' or 'tt_server'."}
+        if target == "bot":
+            timer = Timer(1.5, self._perform_bot_restart)
+            timer.daemon = True
+            timer.start()
+            return {"status": "restarting", "target": "bot", "delay_seconds": 1.5}
+
+        env = self.cp.gemini_client._load_env() if hasattr(self.cp, "gemini_client") else {}
+        restart_cmd = (env.get("TT_SERVER_RESTART_CMD") or os.environ.get("TT_SERVER_RESTART_CMD") or "").strip()
+        if not restart_cmd:
+            return {
+                "status": "unsupported_in_container",
+                "message": (
+                    "TT_SERVER_RESTART_CMD is not configured. Channel quota and TeamTalk server property "
+                    "updates via update_channel_settings / update_server_properties apply live without restarting TeamTalk."
+                ),
+            }
+        try:
+            proc = subprocess.run(
+                shlex.split(restart_cmd),
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            return {
+                "status": "executed" if proc.returncode == 0 else "failed",
+                "target": "tt_server",
+                "exit_code": proc.returncode,
+                "stdout": _redact_text(proc.stdout or "", secrets)[:1500],
+                "stderr": _redact_text(proc.stderr or "", secrets)[:1000],
+            }
+        except subprocess.TimeoutExpired:
+            return {"error": "TT_SERVER_RESTART_CMD timed out after 20 seconds."}
+
+    def _require_scheduler(self) -> Any:
+        sched = getattr(self.cp, "task_scheduler", None)
+        if sched is None:
+            raise RuntimeError("TaskScheduler is not initialized.")
+        return sched
+
+    def _tool_schedule_task(
+        self, args: Dict[str, Any], user: Optional[User], is_admin: bool = True, **_: Any
+    ) -> Dict[str, Any]:
+        sched = self._require_scheduler()
+        try:
+            task = sched.add_task(
+                name=str(args.get("name") or ""),
+                instruction=str(args.get("instruction") or ""),
+                delay_seconds=args.get("delay_seconds"),
+                interval_seconds=args.get("interval_seconds"),
+                daily_time_utc=args.get("daily_time_utc"),
+                run_at_iso=args.get("run_at_iso"),
+                notify_scope=str(args.get("notify_scope") or "creator"),
+                max_runs=int(args.get("max_runs") or 0),
+                creator_user=user,
+                creator_is_admin=is_admin,
+            )
+            return {"status": "scheduled", "task": task}
+        except ValueError as exc:
+            return {"error": str(exc)}
+
+    def _tool_list_scheduled_tasks(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        sched = self._require_scheduler()
+        include_disabled = bool(args.get("include_disabled", True))
+        tasks = sched.list_tasks(include_disabled=include_disabled)
+        return {"count": len(tasks), "tasks": tasks}
+
+    def _tool_manage_scheduled_task(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        sched = self._require_scheduler()
+        task_id = str(args.get("task_id") or "").strip()
+        action = str(args.get("action") or "").strip().lower()
+        try:
+            if action == "cancel":
+                return sched.cancel_task(task_id)
+            if action == "enable":
+                return sched.set_enabled(task_id, True)
+            if action == "disable":
+                return sched.set_enabled(task_id, False)
+            if action == "run_now":
+                return sched.run_now(task_id)
+            return {"error": "action must be 'cancel', 'enable', 'disable', or 'run_now'."}
+        except ValueError as exc:
+            return {"error": str(exc)}
+
+    @staticmethod
+    def _parse_changelog_top_version(text: str) -> Tuple[str, str]:
+        if not text:
+            return "", ""
+        m = re.search(r"^##\s+\[?([0-9]+\.[0-9]+\.[0-9]+[^\]]*)\]?", text, flags=re.MULTILINE)
+        version = m.group(1).strip() if m else ""
+        return version, text.strip()
+
+    @staticmethod
+    def _semver_tuple(ver: str) -> Tuple[int, ...]:
+        nums = re.findall(r"\d+", ver or "")
+        return tuple(int(n) for n in nums[:3]) if nums else (0,)
+
+    def _get_local_git_sha(self) -> str:
+        git_dir = os.path.join(app_vars.directory, ".git")
+        if not os.path.isdir(git_dir):
+            return ""
+        try:
+            proc = subprocess.run(
+                ["git", "-C", app_vars.directory, "rev-parse", "--short", "HEAD"],
+                capture_output=True,
+                text=True,
+                timeout=3,
+            )
+            if proc.returncode == 0:
+                return (proc.stdout or "").strip()
+        except Exception:
+            pass
+        return ""
+
+    def _tool_get_changelog_and_updates(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        check_remote = bool(args.get("check_remote", True))
+        max_chars = max(300, min(5000, int(args.get("max_chars") or 2500)))
+
+        changelog_path = os.path.join(app_vars.directory, "CHANGELOG.md")
+        local_text = ""
+        if os.path.isfile(changelog_path):
+            with open(changelog_path, "r", encoding="utf-8", errors="replace") as f:
+                local_text = f.read()
+
+        local_cl_ver, _ = self._parse_changelog_top_version(local_text)
+        local_sha = self._get_local_git_sha()
+        env = self.cp.gemini_client._load_env() if hasattr(self.cp, "gemini_client") else {}
+        repo = (env.get("RAYOBOT_UPDATE_REPO") or os.environ.get("RAYOBOT_UPDATE_REPO") or "rayo-alcantar/rayobotTT").strip()
+
+        result: Dict[str, Any] = {
+            "current_version": app_vars.app_version,
+            "local_changelog_version": local_cl_ver or app_vars.app_version,
+            "local_commit": local_sha,
+            "repo": repo,
+            "update_available": None,
+            "changelog_excerpt": local_text[:max_chars],
+        }
+
+        if not check_remote:
+            return result
+
+        remote_cl_ver = ""
+        remote_cl_text = ""
+        remote_sha = ""
+        remote_commit_msg = ""
+        remote_commit_date = ""
+        remote_errors: List[str] = []
+
+        try:
+            r_cl = requests.get(
+                f"https://raw.githubusercontent.com/{repo}/master/CHANGELOG.md",
+                timeout=6,
+                headers={"User-Agent": f"{app_vars.app_name}/{app_vars.app_version}"},
+            )
+            if r_cl.status_code == 200:
+                remote_cl_ver, remote_cl_text = self._parse_changelog_top_version(r_cl.text)
+            elif r_cl.status_code != 404:
+                remote_errors.append(f"changelog HTTP {r_cl.status_code}")
+        except Exception as exc:
+            remote_errors.append(f"changelog check failed: {type(exc).__name__}")
+
+        try:
+            r_api = requests.get(
+                f"https://api.github.com/repos/{repo}/commits/master",
+                timeout=6,
+                headers={"User-Agent": f"{app_vars.app_name}/{app_vars.app_version}"},
+            )
+            if r_api.status_code == 200:
+                cdata = r_api.json()
+                remote_sha = str(cdata.get("sha") or "")[:7]
+                commit_obj = cdata.get("commit") or {}
+                remote_commit_msg = str(commit_obj.get("message") or "").splitlines()[0][:160]
+                remote_commit_date = str(((commit_obj.get("author") or {}).get("date")) or "")
+            else:
+                remote_errors.append(f"commits HTTP {r_api.status_code}")
+        except Exception as exc:
+            remote_errors.append(f"commit check failed: {type(exc).__name__}")
+
+        local_ver_t = self._semver_tuple(local_cl_ver or app_vars.app_version)
+        remote_ver_t = self._semver_tuple(remote_cl_ver) if remote_cl_ver else ()
+
+        update_available: Optional[bool] = None
+        if remote_ver_t:
+            if remote_ver_t > local_ver_t:
+                update_available = True
+            elif remote_ver_t < local_ver_t:
+                update_available = False
+            elif local_sha and remote_sha:
+                update_available = remote_sha != local_sha
+            else:
+                update_available = False
+        elif local_sha and remote_sha:
+            update_available = remote_sha != local_sha
+
+        result.update(
+            {
+                "update_available": update_available,
+                "remote_changelog_version": remote_cl_ver,
+                "remote_commit": remote_sha,
+                "remote_commit_message": remote_commit_msg,
+                "remote_commit_date": remote_commit_date,
+                "update_instructions": f"git pull --ff-only && docker compose up -d --build (repo: https://github.com/{repo})",
+            }
+        )
+        if remote_cl_text and update_available:
+            result["remote_changelog_excerpt"] = remote_cl_text[:max_chars]
+        if remote_errors:
+            result["remote_errors"] = remote_errors
+        return result
+
+    def _tool_self_update_bot(self, args: Dict[str, Any], secrets: List[str], **_: Any) -> Dict[str, Any]:
+        env = self.cp.gemini_client._load_env() if hasattr(self.cp, "gemini_client") else {}
+        update_cmd = (env.get("RAYOBOT_SELF_UPDATE_CMD") or os.environ.get("RAYOBOT_SELF_UPDATE_CMD") or "").strip()
+        if update_cmd:
+            try:
+                proc = subprocess.run(
+                    shlex.split(update_cmd),
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                )
+                return {
+                    "status": "executed" if proc.returncode == 0 else "failed",
+                    "exit_code": proc.returncode,
+                    "stdout": _redact_text(proc.stdout or "", secrets)[:1500],
+                    "stderr": _redact_text(proc.stderr or "", secrets)[:1000],
+                }
+            except subprocess.TimeoutExpired:
+                return {"error": "RAYOBOT_SELF_UPDATE_CMD timed out after 120 seconds."}
+
+        git_dir = os.path.join(app_vars.directory, ".git")
+        if os.path.isdir(git_dir):
+            status_proc = subprocess.run(
+                ["git", "-C", app_vars.directory, "status", "--porcelain"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if (status_proc.stdout or "").strip():
+                return {
+                    "error": "Working tree has local uncommitted changes; refusing automatic git pull.",
+                }
+            pull_proc = subprocess.run(
+                ["git", "-C", app_vars.directory, "pull", "--ff-only"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            out = _redact_text(pull_proc.stdout or "", secrets).strip()
+            err = _redact_text(pull_proc.stderr or "", secrets).strip()
+            if pull_proc.returncode != 0:
+                return {"status": "failed", "exit_code": pull_proc.returncode, "stderr": err}
+            already = "already up to date" in out.lower() or "already up-to-date" in out.lower()
+            if not already:
+                timer = Timer(1.5, self._perform_bot_restart)
+                timer.daemon = True
+                timer.start()
+            return {
+                "status": "up_to_date" if already else "updated_and_restarting",
+                "output": out[:1000],
+            }
+
+        return {
+            "status": "docker_manual_rebuild_required",
+            "message": (
+                "Running inside a Docker container without RAYOBOT_SELF_UPDATE_CMD configured. "
+                "On the host VPS, run: git pull --ff-only && docker compose up -d --build"
+            ),
+        }

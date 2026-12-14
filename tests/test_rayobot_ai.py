@@ -43,6 +43,21 @@ def test_resolve_command_keeps_classic_and_routes_natural_language():
         "who is online right now?",
     )
     assert cp.resolve_command("g hello", user) == ("g", user_commands.GeminiCommand, "hello")
+    assert cp.resolve_command("bórrala y bájala en mp3", user) == (
+        "g",
+        user_commands.GeminiCommand,
+        "bórrala y bájala en mp3",
+    )
+    assert cp.resolve_command("súbele el volumen", user) == (
+        "g",
+        user_commands.GeminiCommand,
+        "súbele el volumen",
+    )
+    assert cp.resolve_command("pónmela otra vez", user) == (
+        "g",
+        user_commands.GeminiCommand,
+        "pónmela otra vez",
+    )
 
 
 def test_ai_tools_rbac_and_admin_enforcement():
