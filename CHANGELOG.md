@@ -2,6 +2,12 @@
 
 All notable changes to RayoBotTT are documented in this file.
 
+## [1.2.1] - 2026-12-13
+
+### Fixed
+- **Zero-Argument Command Natural-Language Routing**: Natural-language messages starting with zero-argument single/short command tokens followed by text (such as `"q traes de nuevo"` or `"s claro"`) now route to Gemini instead of executing `QuitCommand` (`q`) or `StopCommand` (`s`).
+- **Audio Input Device Reuse on TeamTalkPy 5.16+**: Prevented `RuntimeError: Failed to initialize input device` when resuming or starting playback after pausing/stopping by keeping `_input_device_initialized` intact when `closeSoundInputDevice` is absent and checking `SND_INPUT_READY`.
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

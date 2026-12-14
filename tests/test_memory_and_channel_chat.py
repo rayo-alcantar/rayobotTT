@@ -342,7 +342,19 @@ def test_memory_and_channel_chat_tools_rbac_and_admin_command():
 
 def test_teamtalk_close_input_device_handles_missing_sdk_method():
     teamtalk = object.__new__(TeamTalk)
-    teamtalk.tt = SimpleNamespace()  # No closeSoundInputDevice attribute
+    teamtalk.tt = SimpleNamespace(
+        initSoundInputDevice=MagicMock(side_effect=AssertionError("Should not re-init already open device")),
+        enableVoiceTransmission=MagicMock(),
+    )
+    teamtalk._preferred_input_device_index = None
+    teamtalk._preferred_input_device_id = 5
     teamtalk._input_device_initialized = True
-    TeamTalk.close_input_device(teamtalk)
-    assert teamtalk._input_device_initialized is False
+    teamtalk.is_voice_transmission_enabled = True
+
+    TeamTalk.disable_voice_transmission(teamtalk)
+    assert teamtalk._input_device_initialized is True
+    assert teamtalk.is_voice_transmission_enabled is False
+
+    TeamTalk.enable_voice_transmission(teamtalk)
+    teamtalk.tt.enableVoiceTransmission.assert_any_call(False)
+    teamtalk.tt.enableVoiceTransmission.assert_any_call(True)

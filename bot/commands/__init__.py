@@ -17,6 +17,22 @@ from bot.modules.task_scheduler import TaskScheduler
 
 re_command = re.compile(r"[^\W\d_]+")
 re_arg_split = re.compile(r"(?<!\\)\|")
+ZERO_ARG_COMMANDS = {
+    "a",
+    "q",
+    "s",
+    "n",
+    "b",
+    "l",
+    "rs",
+    "va",
+    "cm",
+    "eh",
+    "sc",
+    "gcid",
+    "gl",
+    "dl",
+}
 
 if TYPE_CHECKING:
     from bot import Bot
@@ -124,7 +140,7 @@ class CommandProcessor:
         try:
             command_name, arg = self.parse_command(stripped)
             command_class = self.get_command(command_name, user)
-            if command_name == "a" and arg.strip():
+            if command_name in ZERO_ARG_COMMANDS and arg.strip():
                 return "g", user_commands.GeminiCommand, stripped
             return command_name, command_class, arg
         except (errors.ParseCommandError, errors.UnknownCommandError):

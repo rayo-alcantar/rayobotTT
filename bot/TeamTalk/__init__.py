@@ -584,6 +584,16 @@ class TeamTalk:
     def ensure_input_device_ready(self) -> None:
         if self._input_device_initialized:
             return
+        get_flags = getattr(self.tt, "getFlags", None)
+        if callable(get_flags):
+            raw_flags = get_flags()
+            if (
+                isinstance(raw_flags, int)
+                and not isinstance(raw_flags, bool)
+                and (raw_flags & Flags.SND_INPUT_READY.value)
+            ):
+                self._input_device_initialized = True
+                return
         device_id = self._resolve_input_device_id()
         if device_id is None:
             return
@@ -598,8 +608,8 @@ class TeamTalk:
         if callable(close_fn):
             if close_fn():
                 self._input_device_initialized = False
-        else:
-            self._input_device_initialized = False
+        # TeamTalkPy 5.16+ has no closeSoundInputDevice; keep the initialized flag
+        # so subsequent enable_voice_transmission() reuses the already-open device.
 
     def enable_voice_transmission(self) -> None:
         self.ensure_input_device_ready()

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from bot.TeamTalk.structs import UserType
-from bot.commands import CommandProcessor, user_commands
+from bot.commands import CommandProcessor, admin_commands, user_commands
 from bot.modules.ai_tools import (
     ADMIN_ONLY_TOOLS,
     AIToolbox,
@@ -21,10 +21,12 @@ def test_resolve_command_keeps_classic_and_routes_natural_language():
         "h": user_commands.HelpCommand,
         "a": user_commands.AboutCommand,
         "p": user_commands.PlayPauseCommand,
+        "s": user_commands.StopCommand,
         "g": user_commands.GeminiCommand,
     }
-    cp.admin_commands_dict = {}
+    cp.admin_commands_dict = {"q": admin_commands.QuitCommand}
     user = SimpleNamespace(is_admin=False, type=UserType.Default, username="alice", nickname="Alice", id=2)
+    admin = SimpleNamespace(is_admin=True, type=UserType.Admin, username="boss", nickname="Boss", id=1)
 
     assert cp.resolve_command("p never gonna give you up", user) == (
         "p",
@@ -58,6 +60,18 @@ def test_resolve_command_keeps_classic_and_routes_natural_language():
         user_commands.GeminiCommand,
         "pónmela otra vez",
     )
+    assert cp.resolve_command("q traes de nuevo", admin) == (
+        "g",
+        user_commands.GeminiCommand,
+        "q traes de nuevo",
+    )
+    assert cp.resolve_command("s claro que si", user) == (
+        "g",
+        user_commands.GeminiCommand,
+        "s claro que si",
+    )
+    assert cp.resolve_command("q", admin) == ("q", admin_commands.QuitCommand, "")
+    assert cp.resolve_command("s", user) == ("s", user_commands.StopCommand, "")
 
 
 def test_ai_tools_rbac_and_admin_enforcement():

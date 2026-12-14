@@ -452,9 +452,9 @@ def test_changelog_update_checker_and_self_update_rbac():
         res_local = cp.ai_toolbox.execute(
             "get_changelog_and_updates", {"check_remote": False}, user=regular, is_admin=False
         )
-        assert res_local["current_version"] == "1.2.0"
-        assert res_local["local_changelog_version"] == "1.2.0"
-        assert "1.2.0" in res_local["changelog_excerpt"]
+        assert res_local["current_version"] == "1.2.1"
+        assert res_local["local_changelog_version"] == "1.2.1"
+        assert "1.2.1" in res_local["changelog_excerpt"]
 
         # Mock remote check: newer 1.3.0 available vs up-to-date 1.2.0
         def _fake_get_newer(url, **kwargs):
@@ -478,7 +478,7 @@ def test_changelog_update_checker_and_self_update_rbac():
 
         def _fake_get_same(url, **kwargs):
             if "CHANGELOG.md" in url:
-                return SimpleNamespace(status_code=200, text="## [1.2.0] - 2026-12-13\n- Current\n")
+                return SimpleNamespace(status_code=200, text="## [1.2.1] - 2026-12-13\n- Current\n")
             return SimpleNamespace(
                 status_code=200,
                 json=lambda: {
