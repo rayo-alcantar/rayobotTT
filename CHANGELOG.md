@@ -2,6 +2,13 @@
 
 All notable changes to RayoBotTT are documented in this file.
 
+## [1.2.2] - 2026-12-18
+
+### Fixed
+- **YouTube PO-Token Client Fallback (`bgutil-ytdlp-pot-provider`)**: Added `web_embedded` fallback after `mweb` (`player_client=["mweb", "web_embedded"]`) in cookie-less PO-token mode, centralized `yt-dlp` extractor configuration across streaming and downloads, raised `socket_timeout` to `10` seconds, and pinned `yt-dlp[default]>=2026.12.12` / `bgutil-ytdlp-pot-provider>=2.0.2`.
+- **YouTube Cookie Path Resolution & Auto-Detection**: Automatically detects non-empty `cookies.txt` or `cookie.txt` inside `config_dir` (such as `data/`), resolves relative `services.yt.cookiefile_path` entries against `config_dir`, supports `"none"`/`"off"`/`"false"`/`"disabled"` to force cookie-less mode, and logs clear warnings when configured or auto-detected cookie files are missing, empty, or unreadable.
+- **Docker Build Context Exclusion (`.dockerignore`)**: Excluded `data/`, `memory/`, `.env`, `config.json`, cookie files, logs, and cache files from the Docker build context (while keeping `.env.example` and `config_default.json`) so `docker compose up -d --build` does not fail on `0700` `data/memory/` permissions or copy runtime secrets into images.
+
 ## [1.2.1] - 2026-12-13
 
 ### Fixed

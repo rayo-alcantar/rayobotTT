@@ -20,8 +20,107 @@ from bot.player.enums import TrackType
 from bot.services import Service as _Service
 
 DEFAULT_PLAYER_CLIENTS = ["default"]
+DEFAULT_POT_PLAYER_CLIENTS = ["mweb", "web_embedded"]
+AUTO_COOKIE_FILENAMES = ("cookies.txt", "cookie.txt")
+COOKIE_DISABLE_TOKENS = {"none", "off", "false", "disabled"}
 
 _loop = asyncio.new_event_loop()
+
+
+def get_pot_provider_url() -> str:
+    """Return configured PO-token HTTP provider URL from environment, if any."""
+    return (
+        os.environ.get("RAYOBOT_YTDLP_POT_PROVIDER_URL")
+        or os.environ.get("TTMEDIABOT_YTDLP_POT_PROVIDER_URL")
+        or ""
+    ).strip()
+
+
+def resolve_youtube_cookiefile(
+    configured_path: str = "",
+    config_dir: Optional[str] = None,
+) -> Optional[str]:
+    """Resolve explicit, relative, or auto-detected YouTube cookie file path."""
+    raw = str(configured_path or "").strip()
+    if raw.lower() in COOKIE_DISABLE_TOKENS:
+        return None
+
+    base_dir = (
+        os.fspath(config_dir)
+        if isinstance(config_dir, (str, os.PathLike)) and str(config_dir).strip()
+        else None
+    )
+
+    if raw:
+        expanded = os.path.expandvars(os.path.expanduser(raw))
+        candidates = (
+            [expanded]
+            if os.path.isabs(expanded)
+            else ([os.path.join(base_dir, expanded), expanded] if base_dir else [expanded])
+        )
+        saw_unreadable = False
+        for candidate in candidates:
+            if not os.path.isfile(candidate):
+                continue
+            if not os.access(candidate, os.R_OK):
+                logging.warning(
+                    "Configured YouTube cookie file is not readable (check chown/chmod): %s",
+                    candidate,
+                )
+                saw_unreadable = True
+                continue
+            if os.path.getsize(candidate) == 0:
+                logging.warning("Configured YouTube cookie file is empty: %s", candidate)
+                return None
+            return candidate
+        if not saw_unreadable:
+            logging.warning(
+                "Configured YouTube cookie file '%s' was not found (checked: %s)",
+                raw,
+                ", ".join(candidates),
+            )
+        return None
+
+    if base_dir:
+        for name in AUTO_COOKIE_FILENAMES:
+            candidate = os.path.join(base_dir, name)
+            if not os.path.isfile(candidate):
+                continue
+            if not os.access(candidate, os.R_OK):
+                logging.warning(
+                    "Auto-detected YouTube cookie file is not readable (check chown/chmod): %s",
+                    candidate,
+                )
+                continue
+            if os.path.getsize(candidate) > 0:
+                return candidate
+            logging.warning("Auto-detected YouTube cookie file is empty: %s", candidate)
+    return None
+
+
+def build_youtube_extractor_args(
+    has_cookiefile: bool,
+    pot_provider_url: Optional[str] = None,
+) -> Dict[str, Dict[str, List[str]]]:
+    """Build yt-dlp youtube + bgutil PO-token extractor_args."""
+    pot_url = (
+        get_pot_provider_url() if pot_provider_url is None else pot_provider_url
+    ).strip()
+    player_clients = (
+        list(DEFAULT_POT_PLAYER_CLIENTS)
+        if (pot_url and not has_cookiefile)
+        else list(DEFAULT_PLAYER_CLIENTS)
+    )
+    extractor_args: Dict[str, Dict[str, List[str]]] = {
+        "youtube": {
+            "player_client": player_clients,
+        }
+    }
+    if pot_url:
+        extractor_args["youtubepot-bgutilhttp"] = {
+            "base_url": [pot_url.rstrip("/")]
+        }
+    return extractor_args
 
 
 class YtService(_Service):
@@ -47,32 +146,39 @@ class YtService(_Service):
         self._max_track_cache_entries = 200
 
     def initialize(self):
-        has_cookiefile = bool(self.config.cookiefile_path and os.path.isfile(self.config.cookiefile_path))
-        pot_provider_url = (
-            os.environ.get("RAYOBOT_YTDLP_POT_PROVIDER_URL")
-            or os.environ.get("TTMEDIABOT_YTDLP_POT_PROVIDER_URL")
-            or ""
-        ).strip()
-        player_clients = ["mweb"] if (pot_provider_url and not has_cookiefile) else DEFAULT_PLAYER_CLIENTS
-        extractor_args: Dict[str, Dict[str, List[str]]] = {
-            "youtube": {
-                "player_client": player_clients,
-            }
-        }
-        if pot_provider_url:
-            extractor_args["youtubepot-bgutilhttp"] = {
-                "base_url": [pot_provider_url.rstrip("/")]
-            }
+        config_manager = getattr(self.bot, "config_manager", None)
+        raw_config_dir = getattr(config_manager, "config_dir", None)
+        config_dir = (
+            raw_config_dir if isinstance(raw_config_dir, (str, os.PathLike)) else None
+        )
+        configured_cookiefile = str(self.config.cookiefile_path or "").strip()
+        cookiefile = resolve_youtube_cookiefile(
+            configured_cookiefile, config_dir=config_dir
+        )
+        pot_provider_url = get_pot_provider_url()
+        extractor_args = build_youtube_extractor_args(
+            bool(cookiefile), pot_provider_url
+        )
         self._ydl_config = {
             "skip_download": True,
             "format": "m4a/bestaudio/best[protocol!=m3u8_native]/best",
-            "socket_timeout": 5,
+            "socket_timeout": 10,
             "logger": logging.getLogger("root"),
             "extractor_args": extractor_args,
         }
 
-        if has_cookiefile:
-            self._ydl_config |= {"cookiefile": self.config.cookiefile_path}
+        if cookiefile:
+            self._ydl_config |= {"cookiefile": cookiefile}
+            cookie_mode = "configured" if configured_cookiefile else "auto-detected"
+        else:
+            cookie_mode = "none"
+
+        logging.info(
+            "YouTube service initialized (cookies=%s, player_client=%s, pot_provider=%s)",
+            cookie_mode,
+            extractor_args["youtube"]["player_client"],
+            bool(pot_provider_url),
+        )
 
     def download(self, track: "Track", file_path: str) -> None:
         info = track.extra_info

@@ -38,7 +38,7 @@ Deploy **RayoBotTT** and its bundled YouTube PO Token provider (`bgutil-ytdlp-po
    | `teamtalk.nickname` | `"RayoBotTT"` | Display name in TeamTalk |
    | `teamtalk.username` / `password` | Your bot account | Bot TeamTalk credentials (give admin rights if using move/kick/broadcast tools) |
    | `teamtalk.users.admins` | `["your_tt_username"]` | TeamTalk usernames allowed to run admin commands and admin AI tools |
-   | `services.yt.cookiefile_path` | `""` | Leave empty to use cookie-less `mweb` + `pot-provider` playback |
+   | `services.yt.cookiefile_path` | `""` | Leave empty for cookie-less `mweb`/`web_embedded` + `pot-provider` playback, drop `data/cookies.txt` or `data/cookie.txt` for auto-detection, or set `"none"` to force cookie-less mode |
 
 4. **Configure `data/.env`**:
 
@@ -126,6 +126,8 @@ docker compose restart rayobot
 | --- | --- | --- |
 | Port `4416` bind error on startup | An older PO-token container is already using `127.0.0.1:4416` | Stop/remove the old PO-token container before `docker compose up -d` |
 | `Permission denied` reading `data/config.json` or writing logs | `data/` is owned by `root` instead of the `rayobot` UID/GID | Check `docker compose run --rm --no-deps --entrypoint id rayobot` and `chown -R <uid>:<gid> data` |
+| `permission denied` on `data/memory` during `docker compose up -d --build` | Older `.dockerignore` files did not exclude `data/` and `data/memory/` (`0700` owned by UID `999`) | Pull the latest `.dockerignore` (`git pull --ff-only`) so `data/` and `memory/` are excluded from the build context |
+| YouTube `LOGIN_REQUIRED` even with `pot-provider` running | Datacenter IP flagged by YouTube or stale `yt-dlp` / single-client failure | Rebuild so `yt-dlp >= 2026.12.12` and `["mweb", "web_embedded"]` fallback are active; if the VPS IP is strictly flagged, place `cookies.txt` or `cookie.txt` in `data/` with `chown 999:999` (auto-detected) or set `services.yt.cookiefile_path` |
 | Bot joins channel but sends no audio | `sound_devices` in `data/config.json` stayed at `0` / `0` | Run `docker compose exec rayobot ./RayoBotTT.sh --devices` and set `output_device: 1`, `input_device: 5` (or the printed indices for `RayoBotTTNull`) |
 | Bot fails to connect to TeamTalk | TLS server mismatch on port `10333` | Verify `"encrypted": true` in `data/config.json` when the TeamTalk 5 server enforces TLS |
 | Migrating from legacy `TTMediaBot` | Legacy filenames (`TTMediaBotCache.dat`, `TTMediaBot.log`) differ from defaults | Rename `TTMediaBotCache.dat` to `RayoBotTTCache.dat` and ensure `general.cache_file_name` and `logger.file_name` match `data/config.json` |

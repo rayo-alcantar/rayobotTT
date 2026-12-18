@@ -102,11 +102,23 @@ def _make_full_cp(tmp_dir):
 
 
 def test_media_downloader_options_live_rejection_and_space_guards():
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as cfg_dir:
         with patch.dict(os.environ, {"RAYOBOT_YTDLP_POT_PROVIDER_URL": "http://127.0.0.1:4416/"}):
-            opts = build_ytdlp_download_options(tmp, audio_format="m4a")
-            assert opts["extractor_args"]["youtube"]["player_client"] == ["mweb"]
+            opts = build_ytdlp_download_options(tmp, audio_format="m4a", config_dir=cfg_dir)
+            assert opts["extractor_args"]["youtube"]["player_client"] == ["mweb", "web_embedded"]
             assert opts["extractor_args"]["youtubepot-bgutilhttp"]["base_url"] == ["http://127.0.0.1:4416"]
+
+            cookie_file = os.path.join(cfg_dir, "cookie.txt")
+            with open(cookie_file, "w", encoding="utf-8") as f:
+                f.write("# Netscape HTTP Cookie File\n")
+            opts_auto = build_ytdlp_download_options(tmp, audio_format="m4a", config_dir=cfg_dir)
+            assert opts_auto["cookiefile"] == cookie_file
+            assert opts_auto["extractor_args"]["youtube"]["player_client"] == ["default"]
+
+            opts_rel = build_ytdlp_download_options(
+                tmp, cookiefile_path="cookie.txt", audio_format="m4a", config_dir=cfg_dir
+            )
+            assert opts_rel["cookiefile"] == cookie_file
 
         class _LiveYdl:
             def __init__(self, o):
@@ -452,9 +464,9 @@ def test_changelog_update_checker_and_self_update_rbac():
         res_local = cp.ai_toolbox.execute(
             "get_changelog_and_updates", {"check_remote": False}, user=regular, is_admin=False
         )
-        assert res_local["current_version"] == "1.2.1"
-        assert res_local["local_changelog_version"] == "1.2.1"
-        assert "1.2.1" in res_local["changelog_excerpt"]
+        assert res_local["current_version"] == "1.2.2"
+        assert res_local["local_changelog_version"] == "1.2.2"
+        assert "1.2.2" in res_local["changelog_excerpt"]
 
         # Mock remote check: newer 1.3.0 available vs up-to-date 1.2.0
         def _fake_get_newer(url, **kwargs):
@@ -478,7 +490,7 @@ def test_changelog_update_checker_and_self_update_rbac():
 
         def _fake_get_same(url, **kwargs):
             if "CHANGELOG.md" in url:
-                return SimpleNamespace(status_code=200, text="## [1.2.1] - 2026-12-13\n- Current\n")
+                return SimpleNamespace(status_code=200, text="## [1.2.2] - 2026-12-18\n- Current\n")
             return SimpleNamespace(
                 status_code=200,
                 json=lambda: {

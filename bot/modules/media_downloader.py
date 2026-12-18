@@ -7,6 +7,11 @@ from typing import Any, Dict, List, Optional
 from yt_dlp import YoutubeDL
 
 from bot import utils
+from bot.services.yt import (
+    build_youtube_extractor_args,
+    get_pot_provider_url,
+    resolve_youtube_cookiefile,
+)
 
 
 class InsufficientSpaceError(Exception):
@@ -28,25 +33,14 @@ def build_ytdlp_download_options(
     output_dir: str,
     cookiefile_path: str = "",
     audio_format: str = "m4a",
+    config_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Build yt-dlp options matching RayoBotTT's cookie-less PO Token setup."""
     fmt = (audio_format or "m4a").strip().lower()
-    has_cookiefile = bool(cookiefile_path and os.path.isfile(cookiefile_path))
-    pot_provider_url = (
-        os.environ.get("RAYOBOT_YTDLP_POT_PROVIDER_URL")
-        or os.environ.get("TTMEDIABOT_YTDLP_POT_PROVIDER_URL")
-        or ""
-    ).strip()
-    player_clients = ["mweb"] if (pot_provider_url and not has_cookiefile) else ["default"]
-    extractor_args: Dict[str, Dict[str, List[str]]] = {
-        "youtube": {
-            "player_client": player_clients,
-        }
-    }
-    if pot_provider_url:
-        extractor_args["youtubepot-bgutilhttp"] = {
-            "base_url": [pot_provider_url.rstrip("/")]
-        }
+    cookiefile = resolve_youtube_cookiefile(cookiefile_path, config_dir=config_dir)
+    extractor_args = build_youtube_extractor_args(
+        bool(cookiefile), get_pot_provider_url()
+    )
 
     ydl_format = (
         "bestaudio[ext=m4a]/bestaudio/best[protocol!=m3u8_native]/best"
@@ -72,8 +66,8 @@ def build_ytdlp_download_options(
                 "preferredquality": "192",
             }
         ]
-    if has_cookiefile:
-        opts["cookiefile"] = cookiefile_path
+    if cookiefile:
+        opts["cookiefile"] = cookiefile
     return opts
 
 
@@ -145,6 +139,7 @@ def download_audio_ytdlp(
     cookiefile_path: str = "",
     audio_format: str = "m4a",
     max_filesize_bytes: Optional[int] = None,
+    config_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Probe and download an audio track via yt-dlp with optional size enforcement."""
     raw_query = (query_or_url or "").strip()
@@ -163,6 +158,7 @@ def download_audio_ytdlp(
         output_dir=output_dir,
         cookiefile_path=cookiefile_path,
         audio_format=fmt,
+        config_dir=config_dir,
     )
     with YoutubeDL(probe_opts) as ydl:
         raw_info = ydl.extract_info(target, download=False)
@@ -189,6 +185,7 @@ def download_audio_ytdlp(
         output_dir=output_dir,
         cookiefile_path=cookiefile_path,
         audio_format=fmt,
+        config_dir=config_dir,
     )
     dl_opts["outtmpl"] = os.path.join(output_dir, f"{safe_stem}.%(ext)s")
 

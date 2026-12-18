@@ -2106,6 +2106,11 @@ class AIToolbox:
         audio_format = str(args.get("audio_format") or "m4a").strip().lower()
         yt_cfg = getattr(getattr(self.cp.config, "services", None), "yt", None)
         cookiefile_path = getattr(yt_cfg, "cookiefile_path", "") if yt_cfg else ""
+        config_manager = getattr(self.cp, "config_manager", None)
+        raw_config_dir = getattr(config_manager, "config_dir", None)
+        config_dir = (
+            raw_config_dir if isinstance(raw_config_dir, (str, os.PathLike)) else None
+        )
 
         if is_admin and args.get("auto_delete_after") is not None:
             auto_delete = max(0, int(args["auto_delete_after"]))
@@ -2123,6 +2128,7 @@ class AIToolbox:
                     cookiefile_path=cookiefile_path,
                     audio_format=audio_format,
                     max_filesize_bytes=storage["free_bytes"],
+                    config_dir=config_dir,
                 )
             except InsufficientSpaceError as exc:
                 return {

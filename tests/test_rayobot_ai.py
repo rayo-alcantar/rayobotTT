@@ -1,3 +1,4 @@
+import logging
 import os
 import tempfile
 from types import SimpleNamespace
@@ -12,7 +13,7 @@ from bot.modules.ai_tools import (
     get_tool_declarations,
 )
 from bot.modules.gemini import GeminiClient, build_system_instruction
-from bot.services.yt import YtService
+from bot.services.yt import YtService, resolve_youtube_cookiefile
 
 
 def test_resolve_command_keeps_classic_and_routes_natural_language():
@@ -176,16 +177,17 @@ def test_configure_welcome_greetings_persists_in_ai_settings():
 
 
 def test_yt_service_uses_mweb_with_pot_provider_and_no_cookies():
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as empty_dir:
         cookie_file = os.path.join(tmp, "cookies.txt")
         with open(cookie_file, "w", encoding="utf-8") as f:
             f.write("# Netscape HTTP Cookie File\n")
 
         bot = MagicMock()
+        bot.config_manager = SimpleNamespace(config_dir=empty_dir)
         with patch.dict(os.environ, {"RAYOBOT_YTDLP_POT_PROVIDER_URL": "http://127.0.0.1:4416/"}):
             svc_nocookie = YtService(bot, SimpleNamespace(enabled=True, cookiefile_path=""))
             svc_nocookie.initialize()
-            assert svc_nocookie._ydl_config["extractor_args"]["youtube"]["player_client"] == ["mweb"]
+            assert svc_nocookie._ydl_config["extractor_args"]["youtube"]["player_client"] == ["mweb", "web_embedded"]
             assert svc_nocookie._ydl_config["extractor_args"]["youtubepot-bgutilhttp"]["base_url"] == ["http://127.0.0.1:4416"]
             assert "cookiefile" not in svc_nocookie._ydl_config
 
@@ -193,6 +195,62 @@ def test_yt_service_uses_mweb_with_pot_provider_and_no_cookies():
             svc_cookie.initialize()
             assert svc_cookie._ydl_config["extractor_args"]["youtube"]["player_client"] == ["default"]
             assert svc_cookie._ydl_config["cookiefile"] == cookie_file
+
+
+def test_yt_cookie_resolution_autodetect_relative_optout_and_warnings(caplog):
+    with tempfile.TemporaryDirectory() as tmp:
+        bot = MagicMock()
+        bot.config_manager = SimpleNamespace(config_dir=tmp)
+
+        cookie_txt = os.path.join(tmp, "cookie.txt")
+        with open(cookie_txt, "w", encoding="utf-8") as f:
+            f.write("# Netscape HTTP Cookie File\n")
+
+        with patch.dict(os.environ, {"RAYOBOT_YTDLP_POT_PROVIDER_URL": "http://127.0.0.1:4416/"}):
+            # Auto-detects cookie.txt when cookiefile_path is empty
+            svc_auto_cookie = YtService(bot, SimpleNamespace(enabled=True, cookiefile_path=""))
+            svc_auto_cookie.initialize()
+            assert svc_auto_cookie._ydl_config["cookiefile"] == cookie_txt
+            assert svc_auto_cookie._ydl_config["extractor_args"]["youtube"]["player_client"] == ["default"]
+
+            # cookies.txt takes priority over cookie.txt
+            cookies_txt = os.path.join(tmp, "cookies.txt")
+            with open(cookies_txt, "w", encoding="utf-8") as f:
+                f.write("# Netscape HTTP Cookie File\n")
+            assert resolve_youtube_cookiefile("", config_dir=tmp) == cookies_txt
+
+            # Relative cookiefile_path resolves against config_dir
+            svc_rel = YtService(bot, SimpleNamespace(enabled=True, cookiefile_path="cookie.txt"))
+            svc_rel.initialize()
+            assert svc_rel._ydl_config["cookiefile"] == cookie_txt
+            assert svc_rel._ydl_config["extractor_args"]["youtube"]["player_client"] == ["default"]
+
+            # Explicit "none" opts out of auto-detection and keeps cookie-less PO-token mode
+            svc_optout = YtService(bot, SimpleNamespace(enabled=True, cookiefile_path="none"))
+            svc_optout.initialize()
+            assert "cookiefile" not in svc_optout._ydl_config
+            assert svc_optout._ydl_config["extractor_args"]["youtube"]["player_client"] == ["mweb", "web_embedded"]
+
+            # Missing or empty configured cookie file logs warning and falls back cleanly
+            empty_cookie = os.path.join(tmp, "empty.txt")
+            with open(empty_cookie, "w", encoding="utf-8"):
+                pass
+
+            with caplog.at_level(logging.WARNING):
+                assert resolve_youtube_cookiefile("missing.txt", config_dir=tmp) is None
+                assert resolve_youtube_cookiefile(empty_cookie, config_dir=tmp) is None
+            assert "was not found" in caplog.text
+            assert "is empty" in caplog.text
+
+
+def test_dockerignore_excludes_runtime_data_and_secrets_while_keeping_templates():
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    dockerignore_path = os.path.join(repo_root, ".dockerignore")
+    with open(dockerignore_path, "r", encoding="utf-8") as f:
+        lines = [ln.strip() for ln in f.read().splitlines() if ln.strip()]
+
+    for required in ("data/", "memory/", ".env", "config.json", "cookies.txt", "cookie.txt", "!.env.example", "!config_default.json"):
+        assert required in lines
 
 
 def test_gemini_client_env_instruction_and_redaction():
