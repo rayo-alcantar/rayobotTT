@@ -12,7 +12,13 @@ from bot.modules.ai_tools import (
     build_welcome_messages,
     get_tool_declarations,
 )
-from bot.modules.gemini import GeminiClient, build_system_instruction
+from bot.modules.gemini import (
+    GeminiClient,
+    GeminiError,
+    build_system_instruction,
+    build_thinking_config,
+    resolve_model_alias,
+)
 from bot.services.yt import YtService, resolve_youtube_cookiefile
 
 
@@ -270,3 +276,158 @@ def test_gemini_client_env_instruction_and_redaction():
 
         redacted = client._redact(f"leaked {fake_key} here", fake_key)
         assert "AIza" not in redacted and "***REDACTED***" in redacted
+
+
+def test_resolve_model_alias_and_thinking_config():
+    available = [
+        {"id": "gemini-4-hydrogen", "display_name": "Gemini 4 Hydrogen"},
+        {"id": "gemini-4-helium", "display_name": "Gemini 4 Helium"},
+        {"id": "gemini-helium", "display_name": "Gemini Helium"},
+        {"id": "gemini-4-neon", "display_name": "Gemini 4 Neon"},
+        {"id": "gemini-4-carbon", "display_name": "Gemini 4 Carbon"},
+        {"id": "gemini-3.5-flash", "display_name": "Gemini 3.5 Flash"},
+        {"id": "gemini-3.5-flash-lite", "display_name": "Gemini 3.5 Flash Lite"},
+    ]
+
+    assert resolve_model_alias("helium", available) == "gemini-4-helium"
+    assert resolve_model_alias("helio", available) == "gemini-4-helium"
+    assert resolve_model_alias("gemini-helium", available) == "gemini-helium"
+    assert resolve_model_alias("4 helium", available) == "gemini-4-helium"
+    assert resolve_model_alias("hidrógeno", available) == "gemini-4-hydrogen"
+    assert resolve_model_alias("neón", available) == "gemini-4-neon"
+    assert resolve_model_alias("carbón", available) == "gemini-4-carbon"
+    assert resolve_model_alias("3.5", available) == "gemini-3.5-flash"
+    assert resolve_model_alias("3.5 flash", available) == "gemini-3.5-flash"
+    assert resolve_model_alias("3.5 flash lite", available) == "gemini-3.5-flash-lite"
+    assert resolve_model_alias("Gemini 3.5 Flash Lite", available) == "gemini-3.5-flash-lite"
+    assert resolve_model_alias("models/gemini-3.5-flash", available) == "gemini-3.5-flash"
+
+    assert build_thinking_config("minimal") == {"thinkingLevel": "minimal"}
+    assert build_thinking_config("low") == {"thinkingLevel": "low"}
+    assert build_thinking_config("xhigh") == {"thinkingLevel": "xhigh"}
+    assert build_thinking_config("off") is None
+    assert build_thinking_config("none") is None
+
+
+def test_list_ai_models_and_set_ai_model_admin_tools():
+    user_decls = {d["name"]: d for d in get_tool_declarations(is_admin=False)}
+    admin_decls = {d["name"]: d for d in get_tool_declarations(is_admin=True)}
+    assert "list_ai_models" not in user_decls
+    assert "set_ai_model" not in user_decls
+    assert "list_ai_models" in admin_decls
+    assert "set_ai_model" in admin_decls
+
+    with tempfile.TemporaryDirectory() as tmp:
+        env_path = os.path.join(tmp, ".env")
+        with open(env_path, "w", encoding="utf-8") as f:
+            f.write(
+                "# keep this comment\n"
+                "GEMINI_API_KEY=test-key-123456\n"
+                "GEMINI_MODEL=gemini-4-hydrogen\n"
+                "GEMINI_THINKING_LEVEL=low\n"
+                "BOT_NAME=Tester\n"
+            )
+
+        client = GeminiClient(tmp)
+        cp = SimpleNamespace(
+            config_manager=SimpleNamespace(config_dir=tmp),
+            config=SimpleNamespace(
+                logger=SimpleNamespace(file_name="RayoBotTT.log"),
+                teamtalk=SimpleNamespace(nickname="RayoBotTT", hostname="tt.example.com", username="bot"),
+                general=SimpleNamespace(language="en"),
+            ),
+            gemini_client=client,
+            ttclient=MagicMock(),
+            bot=MagicMock(),
+        )
+        toolbox = AIToolbox(cp)
+        user = SimpleNamespace(id=20, username="guest", nickname="Guest")
+        admin = SimpleNamespace(id=1, username="boss", nickname="Boss")
+
+        # Non-admin denied
+        assert "Permission denied" in toolbox.execute("list_ai_models", {}, user=user, is_admin=False)["error"]
+        assert "Permission denied" in toolbox.execute("set_ai_model", {"model": "helium"}, user=user, is_admin=False)["error"]
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "models": [
+                {"name": "models/gemini-4-hydrogen", "displayName": "Gemini 4 Hydrogen", "supportedGenerationMethods": ["generateContent"], "thinking": True},
+                {"name": "models/gemini-4-helium", "displayName": "Gemini 4 Helium", "supportedGenerationMethods": ["generateContent"], "thinking": True},
+                {"name": "models/gemini-3.5-flash", "displayName": "Gemini 3.5 Flash", "supportedGenerationMethods": ["generateContent"], "thinking": True},
+                {"name": "models/gemini-3.5-flash-lite", "displayName": "Gemini 3.5 Flash Lite", "supportedGenerationMethods": ["generateContent"], "thinking": True},
+                {"name": "models/gemini-3.8-flash-tts", "displayName": "TTS", "supportedGenerationMethods": ["generateContent"], "thinking": False},
+                {"name": "models/gemini-nano-banana-3", "displayName": "Image", "supportedGenerationMethods": ["generateContent"], "thinking": True},
+            ]
+        }
+
+        with patch("bot.modules.gemini.requests.get", return_value=mock_resp):
+            listed = toolbox.execute("list_ai_models", {"force_refresh": True}, user=admin, is_admin=True)
+            assert listed["source"] == "live_api"
+            ids = [m["id"] for m in listed["models"]]
+            assert "gemini-4-helium" in ids
+            assert "gemini-3.5-flash" in ids
+            assert "gemini-3.5-flash-lite" in ids
+            assert "gemini-3.8-flash-tts" not in ids
+            assert "gemini-nano-banana-3" not in ids
+
+            # Invalid model rejected with suggestions
+            bad = toolbox.execute("set_ai_model", {"model": "nonexistent-xyz"}, user=admin, is_admin=True)
+            assert "error" in bad
+            assert "suggestions" in bad
+
+            # Switch using alias without restart
+            res = toolbox.execute(
+                "set_ai_model",
+                {"model": "helium", "thinking_level": "medium"},
+                user=admin,
+                is_admin=True,
+            )
+            assert res["status"] == "updated"
+            assert res["previous_model"] == "gemini-4-hydrogen"
+            assert res["new_model"] == "gemini-4-helium"
+            assert res["thinking_level"] == "medium"
+            assert res["restarting"] is False
+
+            with open(env_path, "r", encoding="utf-8") as f:
+                content = f.read()
+            assert "# keep this comment" in content
+            assert "GEMINI_API_KEY=test-key-123456" in content
+            assert "GEMINI_MODEL=gemini-4-helium" in content
+            assert "GEMINI_THINKING_LEVEL=medium" in content
+            assert "BOT_NAME=Tester" in content
+
+            # Switch using 3.5 alias with restart requested
+            with patch("bot.modules.ai_tools.Timer") as mock_timer:
+                res2 = toolbox.execute(
+                    "set_ai_model",
+                    {"model": "3.5 flash lite", "restart_bot": True},
+                    user=admin,
+                    is_admin=True,
+                )
+                assert res2["status"] == "updated_and_restarting"
+                assert res2["new_model"] == "gemini-3.5-flash-lite"
+                assert res2["restarting"] is True
+                mock_timer.assert_called_once()
+
+        # Verify thinkingConfig retry fallback when a model rejects it
+        with patch.object(
+            client,
+            "_post_generate",
+            side_effect=[
+                GeminiError("Gemini error (400): thinkingLevel is not supported for this model"),
+                {"candidates": [{"content": {"parts": [{"text": "fallback ok"}]}}]},
+            ],
+        ) as mock_post:
+            answer, _ = client._run_agentic_loop(
+                env=client._load_env(),
+                system_instruction="sys",
+                working_contents=[{"role": "user", "parts": [{"text": "hi"}]}],
+                user=None,
+                is_admin=False,
+                toolbox=None,
+            )
+            assert answer == "fallback ok"
+            assert mock_post.call_count == 2
+            second_payload = mock_post.call_args_list[1][0][2]
+            assert "thinkingConfig" not in (second_payload.get("generationConfig") or {})

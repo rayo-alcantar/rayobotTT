@@ -54,7 +54,7 @@ Deploy **RayoBotTT** and its bundled YouTube PO Token provider (`bgutil-ytdlp-po
    BOT_PERSONA=
    ```
 
-   `data/.env` is reloaded on every AI request, so model or persona changes apply immediately without restarting the container.
+   `data/.env` is reloaded on every AI request, so model or persona changes apply immediately without restarting the container. Admins can also ask the bot in TeamTalk to list available models and switch models live (for example, to `gemini-4-helium`, `gemini-3.5-flash`, or `gemini-3.5-flash-lite`) with optional graceful restart.
 
 5. **Build the image and lock `data/` permissions**:
 

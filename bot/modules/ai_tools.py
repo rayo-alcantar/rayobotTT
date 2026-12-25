@@ -40,6 +40,8 @@ ADMIN_ONLY_TOOLS = {
     "get_server_and_bot_config",
     "update_server_properties",
     "update_bot_config",
+    "list_ai_models",
+    "set_ai_model",
     "restart_service",
     "schedule_task",
     "list_scheduled_tasks",
@@ -676,6 +678,50 @@ def get_tool_declarations(is_admin: bool) -> List[Dict[str, Any]]:
                             "start_channel": {"type": "string"},
                             "save": {"type": "boolean", "description": "Persist changes to config.json (default true)."},
                         },
+                    },
+                },
+                {
+                    "name": "list_ai_models",
+                    "description": "Admin only: List the active Gemini model, active thinking level, and available chat-compatible Gemini models (including Gemini 4 Helium, Hydrogen, Neon/Carbon/Argon, and Gemini 3.5 Flash/Flash Lite) from the live API or curated catalog.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "force_refresh": {
+                                "type": "boolean",
+                                "description": "Bypass the short cache and query the Gemini API again.",
+                            },
+                            "include_all": {
+                                "type": "boolean",
+                                "description": "Include specialized non-chat models (default false).",
+                            },
+                        },
+                    },
+                },
+                {
+                    "name": "set_ai_model",
+                    "description": "Admin only: Switch the active Gemini AI model (and optionally thinking level) in data/.env. Accepts exact model IDs or natural aliases like 'helium', 'gemini-4-helium', 'hydrogen', '3.5 flash', or '3.5 flash lite'. Changes apply immediately on the next request; set restart_bot=true only if a full restart is requested or needed.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "model": {
+                                "type": "string",
+                                "description": "Model ID or friendly alias (e.g. 'helium', 'gemini-4-helium', 'gemini-3.5-flash', '3.5 lite').",
+                            },
+                            "thinking_level": {
+                                "type": "string",
+                                "enum": ["minimal", "low", "medium", "high", "xhigh"],
+                                "description": "Optional thinking depth override.",
+                            },
+                            "validate": {
+                                "type": "boolean",
+                                "description": "Verify the model exists in the live API catalog before saving (default true).",
+                            },
+                            "restart_bot": {
+                                "type": "boolean",
+                                "description": "Schedule a graceful bot restart after replying (default false; .env reloads live).",
+                            },
+                        },
+                        "required": ["model"],
                     },
                 },
                 {
@@ -2412,6 +2458,79 @@ class AIToolbox:
             self.cp.config_manager.save()
             saved = True
         return {"status": "updated" if changed else "unchanged", "changes": changed, "saved": saved}
+
+    def _tool_list_ai_models(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        return self.cp.gemini_client.list_available_models(
+            include_all=bool(args.get("include_all", False)),
+            force_refresh=bool(args.get("force_refresh", False)),
+        )
+
+    def _tool_set_ai_model(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        from bot.modules.gemini import (
+            DEFAULT_GEMINI_MODEL,
+            DEFAULT_THINKING_LEVEL,
+            VALID_THINKING_LEVELS,
+            resolve_model_alias,
+        )
+
+        requested = str(args.get("model") or "").strip()
+        if not requested:
+            return {"error": "model is required."}
+
+        catalog = self.cp.gemini_client.list_available_models(include_all=False, force_refresh=False)
+        available = catalog.get("models") or []
+        available_ids = {str(m.get("id", "")).lower(): str(m.get("id", "")) for m in available}
+
+        resolved = resolve_model_alias(requested, available_models=available)
+        validate = bool(args.get("validate", True))
+        if validate and catalog.get("source") == "live_api" and available_ids:
+            if resolved.lower() not in available_ids:
+                suggestions = [
+                    m["id"]
+                    for m in available
+                    if any(
+                        tok in m["id"].lower()
+                        for tok in ("helium", "hydrogen", "neon", "carbon", "3.5-flash")
+                    )
+                ][:8]
+                return {
+                    "error": f"Model '{requested}' (resolved to '{resolved}') is not available for this API key.",
+                    "suggestions": suggestions,
+                }
+            resolved = available_ids[resolved.lower()]
+
+        env = self.cp.gemini_client._load_env()
+        previous_model = env.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
+        previous_thinking = env.get("GEMINI_THINKING_LEVEL", "").strip().lower() or DEFAULT_THINKING_LEVEL
+
+        updates: Dict[str, str] = {"GEMINI_MODEL": resolved}
+        new_thinking = previous_thinking
+        if args.get("thinking_level") is not None:
+            lvl = str(args["thinking_level"]).strip().lower()
+            if lvl not in VALID_THINKING_LEVELS:
+                return {
+                    "error": f"Invalid thinking_level '{lvl}'. Valid options: {', '.join(VALID_THINKING_LEVELS)}."
+                }
+            updates["GEMINI_THINKING_LEVEL"] = lvl
+            new_thinking = lvl
+
+        self.cp.gemini_client.set_env_values(updates)
+
+        restart_bot = bool(args.get("restart_bot", False))
+        if restart_bot:
+            timer = Timer(1.5, self._perform_bot_restart)
+            timer.daemon = True
+            timer.start()
+
+        return {
+            "status": "updated_and_restarting" if restart_bot else "updated",
+            "previous_model": previous_model,
+            "new_model": resolved,
+            "thinking_level": new_thinking,
+            "env_reloaded_immediately": True,
+            "restarting": restart_bot,
+            "restart_delay_seconds": 1.5 if restart_bot else None,
+        }
 
     def _perform_bot_restart(self) -> None:
         try:

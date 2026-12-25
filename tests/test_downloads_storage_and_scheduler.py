@@ -464,19 +464,19 @@ def test_changelog_update_checker_and_self_update_rbac():
         res_local = cp.ai_toolbox.execute(
             "get_changelog_and_updates", {"check_remote": False}, user=regular, is_admin=False
         )
-        assert res_local["current_version"] == "1.2.2"
-        assert res_local["local_changelog_version"] == "1.2.2"
-        assert "1.2.2" in res_local["changelog_excerpt"]
+        assert res_local["current_version"] == "1.3.0"
+        assert res_local["local_changelog_version"] == "1.3.0"
+        assert "1.3.0" in res_local["changelog_excerpt"]
 
-        # Mock remote check: newer 1.3.0 available vs up-to-date 1.2.0
+        # Mock remote check: newer 1.4.0 available vs up-to-date 1.3.0
         def _fake_get_newer(url, **kwargs):
             if "CHANGELOG.md" in url:
-                return SimpleNamespace(status_code=200, text="## [1.3.0] - 2026-12-20\n- New features\n")
+                return SimpleNamespace(status_code=200, text="## [1.4.0] - 2026-12-28\n- New features\n")
             return SimpleNamespace(
                 status_code=200,
                 json=lambda: {
                     "sha": "abcdef1234567",
-                    "commit": {"message": "feat: release 1.3.0", "author": {"date": "2026-12-20T00:00:00Z"}},
+                    "commit": {"message": "feat: release 1.4.0", "author": {"date": "2026-12-28T00:00:00Z"}},
                 },
             )
 
@@ -485,12 +485,12 @@ def test_changelog_update_checker_and_self_update_rbac():
                 "get_changelog_and_updates", {"check_remote": True}, user=regular, is_admin=False
             )
             assert res_newer["update_available"] is True
-            assert res_newer["remote_changelog_version"] == "1.3.0"
+            assert res_newer["remote_changelog_version"] == "1.4.0"
             assert res_newer["remote_commit"] == "abcdef1"
 
         def _fake_get_same(url, **kwargs):
             if "CHANGELOG.md" in url:
-                return SimpleNamespace(status_code=200, text="## [1.2.2] - 2026-12-18\n- Current\n")
+                return SimpleNamespace(status_code=200, text="## [1.3.0] - 2026-12-25\n- Current\n")
             return SimpleNamespace(
                 status_code=200,
                 json=lambda: {

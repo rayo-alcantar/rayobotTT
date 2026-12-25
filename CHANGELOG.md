@@ -2,6 +2,13 @@
 
 All notable changes to RayoBotTT are documented in this file.
 
+## [1.3.0] - 2026-12-25
+
+### Added
+- **Gemini 4 Helium & Gemini 3.5 Compatibility**: Added curated catalog, alias resolution (supporting friendly names and Spanish accents such as `helium`, `4 helium`, `3.5 flash`, `3.5 flash lite`, `hidrógeno`, `neón`), `minimal`/`xhigh` thinking-level support, and automatic retry fallback if a model rejects `thinkingConfig`.
+- **Live Admin Model Switching (`list_ai_models`, `set_ai_model`)**: Admins can ask the bot to list available chat-compatible Gemini models from the live `/v1beta/models` API (with curated fallback catalog, filtering out TTS/image/music/transcribe models) and switch `GEMINI_MODEL` / `GEMINI_THINKING_LEVEL` atomically in `data/.env` while preserving comments and file permissions (`0600`).
+- **Optional Graceful Restart on Model Change**: Changes reload live on the next AI request without downtime, and `set_ai_model` supports `restart_bot=true` to schedule a graceful restart when requested or needed.
+
 ## [1.2.2] - 2026-12-18
 
 ### Fixed
