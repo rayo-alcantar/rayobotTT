@@ -90,6 +90,7 @@ class Player:
         self.volume = self.config.default_volume
         self.prefetcher = Prefetcher()
         self._prefetch_mode = "default"
+        self.autoplay_callback: Optional[Callable[[Track], List[Track]]] = None
 
     def initialize(self) -> None:
         logging.debug("Initializing player")
@@ -401,6 +402,31 @@ class Player:
         chunks.append(stream_name) if stream_name else ...
         return " - ".join(chunks)
 
+    def _try_autoplay(self) -> bool:
+        callback = getattr(self, "autoplay_callback", None)
+        if callback is None:
+            return False
+        current = self.track
+        if current is None or current.type == TrackType.Direct:
+            return False
+        try:
+            next_tracks = callback(current) or []
+        except Exception as exc:
+            logging.warning("Autoplay callback failed: %s", exc)
+            return False
+        if not next_tracks:
+            return False
+        self.track_list.extend(next_tracks)
+        try:
+            self.play_by_index(len(self.track_list) - len(next_tracks))
+            self.prefetcher.schedule(
+                self.track_list, self.track_index, self._prefetch_mode
+            )
+            return True
+        except Exception as exc:
+            logging.warning("Autoplay failed to start next track: %s", exc)
+            return False
+
     def on_end_file(self, event: mpv.MpvEvent) -> None:
         if self.state == State.Playing and self._player.idle_active:
             if self.mode == Mode.SingleTrack or self.track.type == TrackType.Direct:
@@ -411,7 +437,8 @@ class Player:
                 try:
                     self.next()
                 except errors.NoNextTrackError:
-                    self.stop()
+                    if not self._try_autoplay():
+                        self.stop()
 
     def on_metadata_update(self, name: str, value: Any) -> None:
         if self.state == State.Playing and (

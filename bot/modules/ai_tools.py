@@ -34,6 +34,7 @@ ADMIN_ONLY_TOOLS = {
     "update_bot_profile",
     "configure_welcome_greetings",
     "configure_channel_chat",
+    "configure_autoplay",
     "memory_edit_core",
     "delete_channel_file",
     "update_channel_settings",
@@ -81,9 +82,12 @@ _DEFAULT_SETTINGS: Dict[str, Any] = {
     "channel_chat_cooldown_sec": 12,
     "channel_chat_spontaneous_cooldown_sec": 75,
     "channel_chat_allowed_channels": [],
+    "autoplay_enabled": False,
+    "autoplay_mode": "smart",
 }
 
 _VALID_CHAT_MODES = ("smart", "mentions_only")
+_VALID_AUTOPLAY_MODES = ("smart", "related")
 
 
 def _decode_tt(value: Any) -> str:
@@ -564,6 +568,27 @@ def get_tool_declarations(is_admin: bool) -> List[Dict[str, Any]]:
             },
         },
         {
+            "name": "recommend_music",
+            "description": "Recommend songs tailored to mood, context, memory, energy, user music taste, and recent listening history. Optionally plays the top recommendation.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "mood": {
+                        "type": "string",
+                        "description": "Optional mood, vibe, activity, or era (e.g. 'chill coding', 'nostalgic 2000s rock', 'upbeat').",
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "Number of recommendations to return (1-5, default 3).",
+                    },
+                    "play_first": {
+                        "type": "boolean",
+                        "description": "If true, immediately start playing the first recommended track.",
+                    },
+                },
+            },
+        },
+        {
             "name": "memory_update_user_profile",
             "description": "Update a user's persistent profile (preferred name, gender, gender_locked, music_taste, notes). Non-admins may only update their own profile.",
             "parameters": {
@@ -949,6 +974,21 @@ def get_tool_declarations(is_admin: bool) -> List[Dict[str, Any]]:
                     "parameters": {"type": "object", "properties": {}},
                 },
                 {
+                    "name": "configure_autoplay",
+                    "description": "Admin only: Enable/disable automatic next-track autoplay when the queue ends, or change its mode ('smart' AI-powered or 'related' zero-cost search).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "enabled": {"type": "boolean", "description": "Enable or disable autoplay."},
+                            "mode": {
+                                "type": "string",
+                                "enum": ["smart", "related"],
+                                "description": "'smart' uses Gemini + history + YouTube fallback; 'related' uses zero-cost YouTube search only.",
+                            },
+                        },
+                    },
+                },
+                {
                     "name": "run_python",
                     "description": "Admin only: Execute Python 3 code in an isolated subprocess (no access to .env secrets) for math, data parsing, diagnostics, or scripting.",
                     "parameters": {
@@ -1022,6 +1062,9 @@ class AIToolbox:
                                 s_val = str(val or "").strip().lower()
                                 if k == "channel_chat_mode":
                                     if s_val in _VALID_CHAT_MODES:
+                                        settings[k] = s_val
+                                elif k == "autoplay_mode":
+                                    if s_val in _VALID_AUTOPLAY_MODES:
                                         settings[k] = s_val
                                 else:
                                     settings[k] = s_val
@@ -1550,6 +1593,54 @@ class AIToolbox:
             return mem_store.edit_core(target=target, mode=mode, content=content, secrets=secrets)
         except ValueError as exc:
             return {"error": str(exc)}
+
+    def _tool_recommend_music(
+        self, args: Dict[str, Any], user: Optional[User] = None, **_: Any
+    ) -> Dict[str, Any]:
+        mood = str(args.get("mood") or "").strip()
+        limit = max(1, min(5, int(args.get("limit") or 3)))
+        play_first = bool(args.get("play_first", False))
+        seed = (
+            self.cp.player.track
+            if self.cp.player.state != State.Stopped
+            else None
+        )
+        recommender = self.cp.music_recommender
+        result = recommender.recommend(
+            mood=mood,
+            username=(user.username if user else "") or "",
+            limit=limit,
+            seed_track=seed,
+            resolve_urls=True,
+        )
+        tracks = result.pop("tracks", [])
+        if play_first and tracks:
+            self._schedule(self.cp.player.play, tracks)
+            result["status"] = "playing"
+            result["playing_title"] = tracks[0].name
+        else:
+            result["status"] = "recommended"
+        return result
+
+    def _tool_configure_autoplay(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
+        settings = self._load_settings()
+        updated = False
+        if "enabled" in args and args["enabled"] is not None:
+            settings["autoplay_enabled"] = bool(args["enabled"])
+            updated = True
+        if "mode" in args and args["mode"] is not None:
+            mode = str(args["mode"]).strip().lower()
+            if mode not in _VALID_AUTOPLAY_MODES:
+                return {"error": "Invalid autoplay mode. Use 'smart' or 'related'."}
+            settings["autoplay_mode"] = mode
+            updated = True
+        if updated:
+            self._save_settings(settings)
+        return {
+            "status": "updated" if updated else "current",
+            "autoplay_enabled": settings["autoplay_enabled"],
+            "autoplay_mode": settings["autoplay_mode"],
+        }
 
     def _tool_configure_channel_chat(self, args: Dict[str, Any], **_: Any) -> Dict[str, Any]:
         settings = self._load_settings()

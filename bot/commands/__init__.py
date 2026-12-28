@@ -13,6 +13,7 @@ from bot.modules.gemini import GeminiClient
 from bot.modules.ai_tools import AIToolbox
 from bot.modules.channel_chat import ChannelChatManager
 from bot.modules.memory import MemoryStore
+from bot.modules.music_recommender import MusicRecommender
 from bot.modules.task_scheduler import TaskScheduler
 
 re_command = re.compile(r"[^\W\d_]+")
@@ -71,6 +72,8 @@ class CommandProcessor:
             memory_store=self.memory_store,
         )
         self.ai_toolbox = AIToolbox(self)
+        self.music_recommender = MusicRecommender(self)
+        self.player.autoplay_callback = self.music_recommender.get_autoplay_tracks
         self.channel_chat = ChannelChatManager(self)
         self.task_scheduler = TaskScheduler(self)
         self.commands_dict = {
@@ -92,6 +95,8 @@ class CommandProcessor:
             "gl": user_commands.GetLinkCommand,
             "dl": user_commands.DownloadCommand,
             "r": user_commands.RecentsCommand,
+            "rec": user_commands.RecommendCommand,
+            "ap": user_commands.AutoplayCommand,
             "g": user_commands.GeminiCommand,
         }
         self.admin_commands_dict = {

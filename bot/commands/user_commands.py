@@ -569,6 +569,90 @@ class DownloadCommand(Command):
         else:
             return self.translator.translate("Nothing is playing")
 
+class RecommendCommand(Command):
+    @property
+    def help(self) -> str:
+        return self.translator.translate(
+            "[play] [MOOD] Recommends songs based on mood, memory, and listening history. Prefix with 'play' to start the top pick."
+        )
+
+    def __call__(self, arg: str, user: User) -> Optional[str]:
+        raw = arg.strip()
+        play_first = False
+        mood = raw
+        if raw.lower() == "play":
+            play_first = True
+            mood = ""
+        elif raw.lower().startswith("play "):
+            play_first = True
+            mood = raw[5:].strip()
+
+        self.ttclient.send_message(self.translator.translate("Searching..."), user)
+        seed = self.player.track if self.player.state != State.Stopped else None
+        result = self.command_processor.music_recommender.recommend(
+            mood=mood,
+            username=user.username or "",
+            limit=3,
+            seed_track=seed,
+            resolve_urls=True,
+        )
+        recs = result.get("recommendations") or []
+        tracks = result.get("tracks") or []
+        if not recs:
+            return self.translator.translate("Nothing is found for your query")
+
+        lines = []
+        for idx, rec in enumerate(recs, start=1):
+            reason = f" — {rec['reason']}" if rec.get("reason") else ""
+            lines.append(f"{idx}. {rec['title']}{reason}")
+
+        if play_first and tracks:
+            self.run_async(self.player.play, tracks)
+            header = self.translator.translate("Playing {}").format(tracks[0].name)
+            return header + "\n" + "\n".join(lines)
+        return "\n".join(lines)
+
+
+class AutoplayCommand(Command):
+    @property
+    def help(self) -> str:
+        return self.translator.translate(
+            "[on|off|smart|related] Shows or configures automatic next-track playback when the queue ends (admin to modify)."
+        )
+
+    def __call__(self, arg: str, user: User) -> Optional[str]:
+        token = arg.strip().lower()
+        toolbox = self.command_processor.ai_toolbox
+        if not token:
+            settings = toolbox._load_settings()
+            state = "ON" if settings.get("autoplay_enabled", False) else "OFF"
+            mode = settings.get("autoplay_mode", "smart")
+            return f"Autoplay: {state} (mode: {mode})"
+
+        is_admin = bool(user.is_admin or user.type == UserType.Admin)
+        if not is_admin:
+            raise PermissionError(
+                self.translator.translate("This command is available only for admins")
+            )
+
+        updates = {}
+        if token in ("on", "enable", "true", "1"):
+            updates["enabled"] = True
+        elif token in ("off", "disable", "false", "0"):
+            updates["enabled"] = False
+        elif token in ("smart", "related"):
+            updates["enabled"] = True
+            updates["mode"] = token
+        else:
+            raise errors.InvalidArgumentError()
+
+        res = toolbox._tool_configure_autoplay(updates)
+        if "error" in res:
+            return res["error"]
+        state = "ON" if res.get("autoplay_enabled") else "OFF"
+        return f"Autoplay: {state} (mode: {res.get('autoplay_mode')})"
+
+
 class GeminiCommand(Command):
     @property
     def help(self) -> str:
