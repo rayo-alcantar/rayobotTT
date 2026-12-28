@@ -242,3 +242,46 @@ def test_system_instruction_covers_recommender_and_autoplay():
     assert "activa el autoplay" in prompt
     assert "'smart'" in prompt and "'related'" in prompt
 
+
+def test_recommend_retries_without_thinking_config_on_400():
+    from bot.modules.gemini import GeminiError
+
+    with tempfile.TemporaryDirectory() as tmp:
+        cp = _make_cp(tmp)
+        cp.gemini_client._post_generate.side_effect = [
+            GeminiError("Gemini error (400): Thinking level is not supported for this model."),
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": json.dumps(
+                                        [
+                                            {
+                                                "title": "Nujabes - Feather",
+                                                "query": "Nujabes Feather",
+                                                "reason": "Calidez y ritmo suave.",
+                                            }
+                                        ]
+                                    )
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+        ]
+        cp.service_manager.service.search.return_value = [
+            _make_track("Nujabes - Feather", "https://yt/feather")
+        ]
+
+        res = cp.music_recommender.recommend(mood="chill", username="alice", limit=1)
+        assert res["source"] == "gemini"
+        assert res["recommendations"][0]["url"] == "https://yt/feather"
+        assert cp.gemini_client._post_generate.call_count == 2
+        first_payload = cp.gemini_client._post_generate.call_args_list[0][0][2]
+        second_payload = cp.gemini_client._post_generate.call_args_list[1][0][2]
+        assert first_payload["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "low"}
+        assert "thinkingConfig" not in second_payload["generationConfig"]
+

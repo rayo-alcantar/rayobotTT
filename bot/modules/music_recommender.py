@@ -184,7 +184,7 @@ class MusicRecommender:
             "temperature": 0.9,
             "maxOutputTokens": 512,
         }
-        thinking_cfg = build_thinking_config("minimal")
+        thinking_cfg = build_thinking_config("low")
         if thinking_cfg:
             gen_config["thinkingConfig"] = thinking_cfg
 
@@ -205,8 +205,21 @@ class MusicRecommender:
         try:
             data = gemini._post_generate(url, headers, payload)
         except GeminiError as exc:
-            logging.debug("Gemini recommendation fallback triggered: %s", exc)
-            return []
+            if "thinking" in str(exc).lower() and "thinkingConfig" in gen_config:
+                retry_payload = {
+                    "contents": payload["contents"],
+                    "generationConfig": {
+                        k: v for k, v in gen_config.items() if k != "thinkingConfig"
+                    },
+                }
+                try:
+                    data = gemini._post_generate(url, headers, retry_payload)
+                except Exception as retry_exc:
+                    logging.debug("Gemini recommendation retry failed: %s", retry_exc)
+                    return []
+            else:
+                logging.debug("Gemini recommendation fallback triggered: %s", exc)
+                return []
         except Exception as exc:
             logging.debug("Gemini recommendation error: %s", exc)
             return []
