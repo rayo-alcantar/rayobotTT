@@ -202,6 +202,16 @@ def test_yt_service_uses_mweb_with_pot_provider_and_no_cookies():
             assert svc_cookie._ydl_config["extractor_args"]["youtube"]["player_client"] == ["default"]
             assert svc_cookie._ydl_config["cookiefile"] == cookie_file
 
+        # Even without RAYOBOT_YTDLP_POT_PROVIDER_URL, cookie-less mode must NOT fall back to "default"
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("RAYOBOT_YTDLP_POT_PROVIDER_URL", None)
+            os.environ.pop("TTMEDIABOT_YTDLP_POT_PROVIDER_URL", None)
+            svc_no_pot = YtService(bot, SimpleNamespace(enabled=True, cookiefile_path=""))
+            svc_no_pot.initialize()
+            assert svc_no_pot._ydl_config["extractor_args"]["youtube"]["player_client"] == ["mweb", "web_embedded"]
+            assert "youtubepot-bgutilhttp" not in svc_no_pot._ydl_config
+            assert "cookiefile" not in svc_no_pot._ydl_config
+
 
 def test_yt_cookie_resolution_autodetect_relative_optout_and_warnings(caplog):
     with tempfile.TemporaryDirectory() as tmp:

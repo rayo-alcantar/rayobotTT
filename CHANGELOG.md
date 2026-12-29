@@ -2,6 +2,11 @@
 
 All notable changes to RayoBotTT are documented in this file.
 
+## [1.4.1] - 2026-12-29
+
+### Fixed
+- **Cookie-less YouTube Extraction Without PO-Token Env Var**: `build_youtube_extractor_args()` now always uses `["mweb", "web_embedded"]` whenever no cookie file is active, even when `RAYOBOT_YTDLP_POT_PROVIDER_URL` is unset (such as manual installs or first-time setups outside Docker Compose). Previously, leaving `RAYOBOT_YTDLP_POT_PROVIDER_URL` empty fell back to `player_client=["default"]`, causing YouTube to reject public videos with `Sign in to confirm you're not a bot` / cookie errors. When a PO-token provider URL is configured, `youtubepot-bgutilhttp` is still wired in automatically.
+
 ## [1.4.0] - 2026-12-27
 
 ### Added

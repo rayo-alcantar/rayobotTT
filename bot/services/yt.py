@@ -102,14 +102,20 @@ def build_youtube_extractor_args(
     has_cookiefile: bool,
     pot_provider_url: Optional[str] = None,
 ) -> Dict[str, Dict[str, List[str]]]:
-    """Build yt-dlp youtube + bgutil PO-token extractor_args."""
+    """Build yt-dlp youtube + optional bgutil PO-token extractor_args.
+
+    Always prefer cookie-less clients (`mweb`, `web_embedded`) when no cookie
+    file is active, even if no PO-token HTTP provider URL is configured, so
+    manual or first-time setups do not fall back to `default` and trigger
+    YouTube bot-check errors on public videos.
+    """
     pot_url = (
         get_pot_provider_url() if pot_provider_url is None else pot_provider_url
     ).strip()
     player_clients = (
-        list(DEFAULT_POT_PLAYER_CLIENTS)
-        if (pot_url and not has_cookiefile)
-        else list(DEFAULT_PLAYER_CLIENTS)
+        list(DEFAULT_PLAYER_CLIENTS)
+        if has_cookiefile
+        else list(DEFAULT_POT_PLAYER_CLIENTS)
     )
     extractor_args: Dict[str, Dict[str, List[str]]] = {
         "youtube": {

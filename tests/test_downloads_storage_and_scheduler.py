@@ -120,6 +120,16 @@ def test_media_downloader_options_live_rejection_and_space_guards():
             )
             assert opts_rel["cookiefile"] == cookie_file
 
+        # Without PO-token env var and without cookies, downloader still uses cookie-less clients
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("RAYOBOT_YTDLP_POT_PROVIDER_URL", None)
+            os.environ.pop("TTMEDIABOT_YTDLP_POT_PROVIDER_URL", None)
+            opts_no_pot = build_ytdlp_download_options(
+                tmp, cookiefile_path="none", audio_format="m4a", config_dir=cfg_dir
+            )
+            assert opts_no_pot["extractor_args"]["youtube"]["player_client"] == ["mweb", "web_embedded"]
+            assert "youtubepot-bgutilhttp" not in opts_no_pot["extractor_args"]
+
         class _LiveYdl:
             def __init__(self, o):
                 pass
@@ -464,11 +474,11 @@ def test_changelog_update_checker_and_self_update_rbac():
         res_local = cp.ai_toolbox.execute(
             "get_changelog_and_updates", {"check_remote": False}, user=regular, is_admin=False
         )
-        assert res_local["current_version"] == "1.4.0"
-        assert res_local["local_changelog_version"] == "1.4.0"
-        assert "1.4.0" in res_local["changelog_excerpt"]
+        assert res_local["current_version"] == "1.4.1"
+        assert res_local["local_changelog_version"] == "1.4.1"
+        assert "1.4.1" in res_local["changelog_excerpt"]
 
-        # Mock remote check: newer 1.5.0 available vs up-to-date 1.4.0
+        # Mock remote check: newer 1.5.0 available vs up-to-date 1.4.1
         def _fake_get_newer(url, **kwargs):
             if "CHANGELOG.md" in url:
                 return SimpleNamespace(status_code=200, text="## [1.5.0] - 2026-12-30\n- New features\n")
@@ -490,7 +500,7 @@ def test_changelog_update_checker_and_self_update_rbac():
 
         def _fake_get_same(url, **kwargs):
             if "CHANGELOG.md" in url:
-                return SimpleNamespace(status_code=200, text="## [1.4.0] - 2026-12-27\n- Current\n")
+                return SimpleNamespace(status_code=200, text="## [1.4.1] - 2026-12-29\n- Current\n")
             return SimpleNamespace(
                 status_code=200,
                 json=lambda: {
